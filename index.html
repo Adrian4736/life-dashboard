@@ -132,6 +132,17 @@ a.badge,button.badge{text-decoration:none;color:var(--ac2);padding:6px 11px}
 .nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:18px;color:var(--mu);font-size:10px;transition:.25s}
 .chip.sm{padding:7px 13px;font-size:13px}
 a.chip{text-decoration:none;color:inherit;display:inline-block}
+.wwrap{position:relative;width:min(300px,78vw);aspect-ratio:1;margin:6px auto 0}
+.wheel svg{width:100%;height:100%;display:block;stroke:none;stroke-width:1}
+.wheel{width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 6px rgba(255,255,255,.08),0 14px 40px rgba(124,92,255,.35);will-change:transform}
+.wptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:26px solid #fff;filter:drop-shadow(0 3px 4px rgba(0,0,0,.5));z-index:2}
+.wres{margin-top:14px;padding:14px 16px;border-radius:18px;background:rgba(124,92,255,.14);border:1px solid rgba(124,92,255,.35);opacity:0;transform:scale(.9) translateY(8px);transition:.35s cubic-bezier(.2,1.4,.4,1);display:none}
+.wres.on{display:block;opacity:1;transform:none;animation:wpop .45s cubic-bezier(.2,1.5,.4,1)}
+.wres small{display:block;color:var(--mu);font-size:12px;text-transform:uppercase;letter-spacing:.08em}
+.wres b{display:block;font-size:22px;margin-top:2px}
+.wres a.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.wres a.btn:not(.primary){color:var(--tx)}
+@keyframes wpop{from{opacity:0;transform:scale(.85) translateY(10px)}to{opacity:1;transform:none}}
 .nav button.on{color:var(--tx);background:var(--s2)}
 .nav button.on svg{stroke:var(--ac2)}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.25s;z-index:40}
@@ -197,7 +208,61 @@ const svg=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 const KEY='lifedash.v1';
 const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],friends:[],wins:[],myActs:[],favs:[],tmdbKey:'',ytKey:'',cache:{},gClient:'',seen:[],likes:[],dislikes:[],watch:[],nfTop:[],nfCount:0,topics:['Unity Spieleentwicklung Tutorial','3D-Druck Tipps','Autodesk Inventor Tutorial','Game Design Analyse','Low Poly Art'],mood:{},focus:null,dq:{date:'',ids:[]}});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
-const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+/* ---------- Cloud-Sync (Firebase: Google-Anmeldung + Firestore) ---------- */
+// Die Firebase-Konfiguration ist öffentlich (kein Geheimnis). Geschützt sind die Daten durch Anmeldung + Firestore-Regeln.
+const FIREBASE_CONFIG=null;
+const CLOUD={user:null,db:null,auth:null,unsub:null,last:0,status:'',t:0,applying:false};
+const save=()=>{if(!CLOUD.applying)S._ts=Date.now();localStorage.setItem(KEY,JSON.stringify(S));if(!CLOUD.applying)cloudPush()};
+const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Firebase nicht erreichbar (Internet?)'));document.head.appendChild(s)});
+async function cloudInit(){
+  if(!FIREBASE_CONFIG)return;
+  try{
+    for(const n of['app','auth','firestore'])await loadScript('https://www.gstatic.com/firebasejs/10.12.2/firebase-'+n+'-compat.js');
+    firebase.initializeApp(FIREBASE_CONFIG);CLOUD.auth=firebase.auth();CLOUD.db=firebase.firestore();
+    CLOUD.auth.onAuthStateChanged(u=>{
+      CLOUD.user=u;
+      if(u){cloudListen();toast('Cloud-Sync aktiv')}
+      else{if(CLOUD.unsub)CLOUD.unsub();CLOUD.unsub=null}
+    });
+  }catch(e){CLOUD.status=e.message}
+}
+function cloudListen(){
+  if(CLOUD.unsub)CLOUD.unsub();
+  CLOUD.unsub=CLOUD.db.collection('users').doc(CLOUD.user.uid).onSnapshot(snap=>{
+    if(snap.metadata.hasPendingWrites)return;
+    const d=snap.exists?snap.data():null,mine=S._ts||0;
+    if(!d){cloudPush(true);return}
+    if(d.ts===CLOUD.last)return;
+    if(d.ts>mine)cloudApply(d);else if(d.ts<mine)cloudPush(true);
+  },e=>{CLOUD.status='Sync-Fehler: '+e.message});
+}
+function cloudApply(d){
+  try{localStorage.setItem(KEY+'.backup',localStorage.getItem(KEY)||'')}catch(_){}
+  let r;try{r=JSON.parse(d.data)}catch(_){return}
+  CLOUD.applying=true;
+  try{
+    const cache=S.cache;S=Object.assign(defaults(),r);S.cache=cache||{};S._ts=d.ts;CLOUD.last=d.ts;
+    localStorage.setItem(KEY,JSON.stringify(S));
+    recCache=null;nfItems=S.cache.nf?S.cache.nf.items:null;ytVids=S.cache.yt?S.cache.yt.items:null;render();
+  }finally{CLOUD.applying=false}
+}
+function cloudPush(now){
+  if(!CLOUD.user||!CLOUD.db)return;
+  clearTimeout(CLOUD.t);
+  CLOUD.t=setTimeout(async()=>{
+    const ts=S._ts||Date.now();S._ts=ts;CLOUD.last=ts;
+    try{await CLOUD.db.collection('users').doc(CLOUD.user.uid).set({data:JSON.stringify({...S,cache:undefined}),ts});CLOUD.status=''}
+    catch(e){CLOUD.status='Sync-Fehler: '+e.message}
+  },now?0:1200);
+}
+async function cloudSignIn(){
+  if(!CLOUD.auth){toast(FIREBASE_CONFIG?'Firebase lädt noch …':'Sync ist noch nicht eingerichtet');return}
+  const p=new firebase.auth.GoogleAuthProvider();
+  try{await CLOUD.auth.signInWithPopup(p)}
+  catch(e){if(/popup|cancelled/.test(e.code||'')&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')CLOUD.auth.signInWithRedirect(p);else if(e.code!=='auth/popup-closed-by-user')toast(e.message)}
+}
+addEventListener('online',()=>{if(CLOUD.user)cloudPush(true)});
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CLOUD.user)cloudPush(true)});
 let tab='home',noteFilter='',showDone=false;
 
 /* ---------- Satz-Erkennung (Deutsch) ---------- */
@@ -402,7 +467,7 @@ function ideaCard(){
   const sw=swapIdea;swapIdea=false;
   return `<div class="sec"><h2>Statt TikTok</h2>${wk?`<span class="badge">🔥 ${wk}× diese Woche</span>`:''}</div><div class="card idea${sw?' swap':''}"><h3>${esc(i.text)}</h3><p>${esc(i.sub)}</p><div class="row wrap"><button class="btn ghost" data-act="nextIdea">Andere Idee</button>${main}</div></div>`;
 }
-const actSec=()=>`<div class="sec"><h2>Meine Aktivitäten</h2></div><div class="habits">`+S.myActs.map(a=>`<button class="habit" data-act="editAct" data-id="${a.k}"><b>${esc(a.short)}</b><span>${a.time?a.time+' Uhr':'eigene Idee'}</span></button>`).join('')+`<button class="habit add" data-act="addAct" aria-label="Aktivität hinzufügen">${svg('plus')}</button></div><p style="color:var(--mu);font-size:12px;margin:8px 4px 0">Eigene Ideen tauchen im Hangout-Planer und bei den Vorschlägen auf.</p>`;
+const actSec=()=>`<div class="sec"><h2>Meine Aktivitäten</h2><button data-act="spin" data-id="act">🎡 Zufall</button></div><div class="habits">`+S.myActs.map(a=>`<button class="habit" data-act="editAct" data-id="${a.k}"><b>${esc(a.short)}</b><span>${a.time?a.time+' Uhr':'eigene Idee'}</span></button>`).join('')+`<button class="habit add" data-act="addAct" aria-label="Aktivität hinzufügen">${svg('plus')}</button></div><p style="color:var(--mu);font-size:12px;margin:8px 4px 0">Eigene Ideen tauchen im Hangout-Planer und bei den Vorschlägen auf.</p>`;
 const friendsSec=()=>{
   return `<div class="sec"><h2>Freunde</h2></div><div class="habits">`+S.friends.map(f=>{const d=daysAgo(f.last);
     return `<button class="habit${fr(f.id)}" data-act="editFriend" data-id="${f.id}"><b>${esc(f.name)}</b><span>${d===null?'noch nie notiert':d===0?'heute geschrieben':'vor '+d+' Tagen'}</span></button>`}).join('')+
@@ -642,7 +707,7 @@ function viewDisc(){
   o+=ytvBlock();
   o+=`<div class="sec"><h2>Deine Favoriten</h2><button data-act="prefill" data-v="Favoriten: ">+ Favoriten</button></div>`;
   o+=S.favs.length?`<div class="chips" style="margin:0 0 6px">${S.favs.map((t,i)=>`<button class="chip sm" data-act="delFav" data-id="${i}" title="Entfernen">${esc(t)} ×</button>`).join('')}</div>`:`<div class="empty">Noch keine. Tippe z. B. „Favoriten: From; Squid Game“.</div>`;
-  o+=`<div class="sec"><h2>YouTube-Themen</h2><button data-act="prefill" data-v="Thema: ">+ Thema</button></div>`;
+  o+=`<div class="sec"><h2>YouTube-Themen</h2><div style="display:flex;gap:14px">${S.topics.length?'<button data-act="spin" data-id="yt">🎡 Zufall</button>':''}<button data-act="prefill" data-v="Thema: ">+ Thema</button></div></div>`;
   o+=S.topics.map((t,i)=>`<div class="item"><div class="grow t">${esc(t)}</div><a class="badge" href="${ytUrl(t)}" target="_blank" rel="noopener">Suchen</a><a class="badge" href="${ytUrl(t,1)}" target="_blank" rel="noopener">Neueste</a><button class="badge" data-act="delTopic" data-id="${i}">×</button></div>`).join('')||`<div class="empty">Sag z. B. „Thema: Unity Shader“.</div>`;
   o+=`<p style="color:var(--mu);font-size:12px;text-align:center;margin:10px 20px">Die Links öffnen YouTube mit deiner Suche. Ich kann deinen persönlichen Feed nicht sehen.</p>`;
   return o;
@@ -712,6 +777,59 @@ function plPaint(){
   <label>Wann</label><div class="chips">${P.ds.map(d=>`<button class="chip ${d===P.d?'on':''}" data-act="plD" data-id="${d}">${esc(rel(d))}</button>`).join('')}</div>
   ${a?`<label>Nachricht an ${esc(f.name)}</label><div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${esc(msgFor(f,a,P.d))}</div><button class="btn" data-act="plSend">Nachricht senden</button>`:''}`;
 }
+/* ---------- Glücksrad: zufällige Aktivität / YouTube-Thema ---------- */
+const WCOL=['#7c5cff','#22d3ee','#34d399','#fbbf24','#fb7185','#a78bfa','#38bdf8','#f472b6'];
+let WH={kind:'',items:[],rot:0,spinning:false,last:-1};
+function wheelItems(kind){
+  if(kind==='yt')return S.topics.map(t=>({label:t,v:t}));
+  const L=S.myActs.length>=2?S.myActs:actsNow();
+  return L.map(a=>({label:a.short,v:a.k}));
+}
+function wheelSvg(items){
+  const n=items.length,c=150,R=146,seg=360/n,P=a=>{const r=(a-90)*Math.PI/180;return(c+R*Math.cos(r)).toFixed(2)+' '+(c+R*Math.sin(r)).toFixed(2)};
+  const fs=n<=6?14:n<=10?12:n<=16?10.5:n<=24?9:0,max=n<=6?18:n<=10?15:n<=16?13:11;
+  const cut=s=>s.length>max?s.slice(0,max-1).trimEnd()+'…':s;
+  let o='';
+  items.forEach((it,i)=>{
+    let col=WCOL[i%WCOL.length];if(i===n-1&&n>1&&col===WCOL[0])col=WCOL[3];
+    o+=n===1?`<circle cx="${c}" cy="${c}" r="${R}" fill="${col}"/>`:`<path d="M${c} ${c} L${P(i*seg)} A${R} ${R} 0 ${seg>180?1:0} 1 ${P((i+1)*seg)} Z" fill="${col}" stroke="rgba(0,0,0,.25)" stroke-width="1"/>`;
+    if(fs){const m=(i+.5)*seg;o+=`<text x="${c}" y="${c}" transform="rotate(${(m-90).toFixed(2)} ${c} ${c}) translate(${R*.6} 0)" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" font-weight="700" fill="#0b0b14">${esc(cut(it.label))}</text>`}
+  });
+  return`<svg viewBox="0 0 300 300" width="100%" height="100%" aria-hidden="true">${o}<circle cx="${c}" cy="${c}" r="20" fill="#14141f" stroke="rgba(255,255,255,.25)" stroke-width="2"/></svg>`;
+}
+function spinSheet(kind){
+  const items=wheelItems(kind);
+  if(!items.length){toast(kind==='yt'?'Trag erst ein paar YouTube-Themen ein':'Trag erst ein paar Aktivitäten ein');return}
+  WH={kind,items,rot:0,spinning:false,last:-1};
+  openSheet(kind==='yt'?'Was schau ich heute?':'Was mach ich heute?',
+    `<div class="wwrap"><div class="wptr"></div><div class="wheel" id="wheel">${wheelSvg(items)}</div></div>
+     <p style="text-align:center;color:var(--mu);font-size:13px;margin:6px 0 0">${items.length} ${kind==='yt'?'Themen':'Aktivitäten'} im Rad</p>
+     <div id="wRes" class="wres" aria-live="polite"></div>`,
+    ()=>{spinWheel();return false},null,'🎡 Drehen');
+}
+function spinWheel(){
+  if(WH.spinning)return;
+  const n=WH.items.length,seg=360/n,w=$('#wheel'),res=$('#wRes');if(!w)return;
+  let idx=Math.floor(Math.random()*n);if(n>1&&idx===WH.last)idx=(idx+1+Math.floor(Math.random()*(n-1)))%n;
+  WH.last=idx;WH.spinning=true;res.classList.remove('on');res.innerHTML='';
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches,dur=reduce?700:4600;
+  const jitter=(Math.random()-.5)*seg*.6,target=-((idx+.5)*seg)+jitter;
+  const cur=((WH.rot%360)+360)%360,delta=(((target-cur)%360)+360)%360;
+  WH.rot+=(reduce?360:360*6)+delta;
+  w.style.transition=`transform ${dur}ms cubic-bezier(.12,.72,.08,1)`;w.style.transform=`rotate(${WH.rot}deg)`;
+  const sv=$('#shSave');if(sv)sv.disabled=true;
+  setTimeout(()=>{WH.spinning=false;if(sv)sv.disabled=false;showWheelResult(idx)},dur+60);
+}
+function showWheelResult(idx){
+  const it=WH.items[idx],res=$('#wRes');if(!res||!it)return;
+  let acts='';
+  if(WH.kind==='yt')acts=`<a class="btn primary" href="${ytUrl(it.v)}" target="_blank" rel="noopener">Auf YouTube suchen</a><a class="btn" href="${ytUrl(it.v,1)}" target="_blank" rel="noopener">Neueste</a>`;
+  else{const a=actsNow().find(x=>x.k===it.v);
+    acts=(a&&a.plan&&S.friends.length?`<button class="btn primary" data-act="wPlan" data-id="${esc(it.v)}">Mit Freund planen</button>`:'')+
+      `<button class="btn${a&&a.plan&&S.friends.length?'':' primary'}" data-act="wTask" data-id="${esc(it.v)}">Für heute eintragen</button>`}
+  res.innerHTML=`<small>${WH.kind==='yt'?'Dein Thema':'Deine Aktivität'}</small><b>${esc(it.label)}</b><div class="row" style="margin:12px 0 0">${acts}</div>`;
+  res.classList.add('on');burst(res);if(navigator.vibrate)navigator.vibrate([30,40,60]);
+}
 function focusSheet(text){
   let left=600;const fmt=n=>pad(Math.floor(n/60))+':'+pad(n%60);
   openSheet('Los geht’s',`<p style="font-size:18px;margin:0 0 4px">${esc(text)}</p><p style="color:var(--mu);margin:0 0 14px;font-size:14px">Handy weglegen. 10 Minuten, nur das.</p><div id="cd" style="font-size:52px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:var(--ac2)">10:00</div>`,()=>{win();burst();toast('Stark! Das war besser als scrollen. 💪')},null,'Geschafft ✓');
@@ -727,6 +845,9 @@ const ACT={
   plA:id=>{PL.a=id;plPaint()},
   plD:id=>{PL.d=id;plPaint()},
   addAct:()=>actSheet(),
+  spin:k=>spinSheet(k),
+  wPlan:k=>{closeSheet();planSheet(null,k)},
+  wTask:k=>{const a=actsNow().find(x=>x.k===k);if(!a)return;S.tasks.push({id:uid(),title:a.short,done:false,due:today(),created:Date.now()});closeSheet();toast('Für heute eingetragen: '+a.short)},
   editAct:id=>actSheet(S.myActs.find(x=>x.k===id)),
   plNew:()=>{const fid=PL&&PL.f;actSheet(null,a=>planSheet(fid,a.k))},
   plMore:()=>{PL.pool=mkPool(PL.A);const s=PL.A.find(x=>x.k===PL.a);if(s&&!PL.pool.includes(s))PL.pool[0]=s;plPaint()},
@@ -781,14 +902,17 @@ const ACT={
       <label>Google Client-ID (für Gmail, nur Lesen)</label><input class="field" id="f2" placeholder="1234…apps.googleusercontent.com" value="${esc(S.gClient)}" autocapitalize="off" autocorrect="off" spellcheck="false">
       <label>TMDB-Schlüssel (kostenlos, für Poster &amp; Trailer)</label><input class="field" id="f4" placeholder="API-Schlüssel von themoviedb.org" value="${esc(S.tmdbKey)}" autocapitalize="off" autocorrect="off" spellcheck="false">
       <label>YouTube-API-Schlüssel (optional, für Vorschaubilder)</label><input class="field" id="f5" placeholder="AIza…" value="${esc(S.ytKey)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label>Cloud-Sync (alle Geräte gleich)</label><div class="row" style="margin:0 0 4px"><button class="btn ${CLOUD.user?'':'primary'}" id="bc">${CLOUD.user?'Abmelden':'Mit Google anmelden'}</button></div>
+      <p style="color:var(--mu);font-size:13px;margin:0 0 6px">${!FIREBASE_CONFIG?'Noch nicht eingerichtet.':CLOUD.user?'Angemeldet als '+esc(CLOUD.user.email||'')+'. Änderungen erscheinen auf allen Geräten.':'Melde dich an, damit Termine und Daten auf Handy und PC gleich sind.'}${CLOUD.status?' <b>'+esc(CLOUD.status)+'</b>':''}</p>
       <label>Daten</label><div class="row" style="margin:0"><button class="btn" id="bx">Sichern</button><button class="btn" id="bi">Laden</button><button class="btn danger" id="br">Alles löschen</button></div>
       <input type="file" id="fi" accept="application/json" hidden>
-      <p style="color:var(--mu);font-size:13px">Alles wird nur auf diesem Gerät gespeichert. Mit „Sichern“ erhältst du eine Datei als Backup.</p>`,
+      <p style="color:var(--mu);font-size:13px">Ohne Anmeldung bleiben die Daten nur auf diesem Gerät. Mit „Sichern“ erhältst du eine Datei als Backup.</p>`,
       ()=>{S.name=$('#f1').value.trim();const g=$('#f2').value.trim();if(g!==S.gClient){S.gClient=g;mails=null;mailErr=''}
         const tk=$('#f4').value.trim(),yk=$('#f5').value.trim();let re=false;
         if(tk!==S.tmdbKey){S.tmdbKey=tk;nfItems=null;S.cache.nf=null;S.cache.ids={};re=true}
         if(yk!==S.ytKey){S.ytKey=yk;ytVids=null;S.cache.yt=null;re=true}
         if(re)setTimeout(()=>discLoad(),300)});
+    $('#bc').onclick=async()=>{if(CLOUD.user){await CLOUD.auth.signOut();toast('Abgemeldet – Daten bleiben auf diesem Gerät');closeSheet()}else{closeSheet();cloudSignIn()}};
     $('#bx').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='life-dashboard-'+today()+'.json';a.click()};
     $('#bi').onclick=()=>$('#fi').click();
     $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(defaults(),JSON.parse(r.result));closeSheet();toast('Daten geladen')}catch(x){toast('Datei ungültig')}};r.readAsText(f)};
@@ -872,6 +996,7 @@ mic.onclick=()=>{
 
 /* ---------- Start ---------- */
 syncGo();render();
+cloudInit();
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
