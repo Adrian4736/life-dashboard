@@ -89,6 +89,10 @@ input[type=range]{width:100%;accent-color:var(--ac)}
 .day.today.has i{background:#0b0d14}
 .dayh{margin:18px 4px 8px;font-weight:600}
 .dayh small{color:var(--mu);font-weight:400;margin-left:6px}
+.idea{background:linear-gradient(135deg,rgba(52,211,153,.16),rgba(34,211,238,.10));border-color:rgba(52,211,153,.35)}
+.idea h3{margin:0 0 4px;font-size:18px}.idea p{margin:0 0 12px;color:var(--mu);font-size:14px}
+.row.wrap{flex-wrap:wrap;justify-content:flex-end}
+a.badge,button.badge{text-decoration:none;color:var(--ac2);padding:6px 11px}
 .empty{color:var(--mu);text-align:center;padding:22px 10px;font-size:14px;border:1px dashed rgba(255,255,255,.1);border-radius:16px}
 .note{white-space:pre-wrap;overflow-wrap:anywhere}
 .tag{color:var(--ac2)}
@@ -165,13 +169,13 @@ const svg=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 /* ---------- Daten ---------- */
 const KEY='lifedash.v1';
-const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],mood:{},focus:null,dq:{date:'',ids:[]}});
+const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],friends:[],wins:[],gClient:'',mood:{},focus:null,dq:{date:'',ids:[]}});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let tab='home',noteFilter='',showDone=false;
 
 /* ---------- Satz-Erkennung (Deutsch) ---------- */
-const NUMW={ein:1,eins:1,eine:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12,dreizehn:13,vierzehn:14,fünfzehn:15,sechzehn:16,siebzehn:17,achtzehn:18,neunzehn:19,zwanzig:20};
+const NUMW={ein:1,eins:1,eine:1,einer:1,einem:1,zwei:2,drei:3,vier:4,fünf:5,sechs:6,sieben:7,acht:8,neun:9,zehn:10,elf:11,zwölf:12,dreizehn:13,vierzehn:14,fünfzehn:15,sechzehn:16,siebzehn:17,achtzehn:18,neunzehn:19,zwanzig:20};
 const NW=Object.keys(NUMW).sort((a,b)=>b.length-a.length).join('|');
 const MONTHS={januar:1,jänner:1,februar:2,märz:3,april:4,mai:5,juni:6,juli:7,august:8,september:9,oktober:10,november:11,dezember:12};
 const WDAY={sonntag:0,montag:1,dienstag:2,mittwoch:3,donnerstag:4,freitag:5,samstag:6};
@@ -179,10 +183,10 @@ const nv=x=>NUMW[x.toLowerCase()]||+x;
 const rx=p=>new RegExp('(?<![\\wäöüß])(?:'+p+')(?![\\wäöüß])','i');
 function parse(raw){
   const t0=today();let s=' '+raw+' ',type='',date='',time='',m;
-  const PRE={ziel:'goal',gewohnheit:'habit',habit:'habit',routine:'habit',notiz:'note',idee:'note',aufgabe:'task',todo:'task','to-do':'task',termin:'event',erinnerung:'task'};
-  if(m=raw.match(/^\s*(ziel|gewohnheit|habit|routine|notiz|idee|aufgabe|todo|to-do|termin|erinnerung)(?![\wäöüß])[\s:,\-]*/i)){type=PRE[m[1].toLowerCase()];s=' '+raw.slice(m[0].length)+' ';}
+  const PRE={ziel:'goal',gewohnheit:'habit',habit:'habit',routine:'habit',notiz:'note',idee:'note',aufgabe:'task',todo:'task','to-do':'task',termin:'event',erinnerung:'task',freund:'friend',freundin:'friend',kontakt:'friend'};
+  if(m=raw.match(/^\s*(ziel|gewohnheit|habit|routine|notiz|idee|aufgabe|todo|to-do|termin|erinnerung|freund|freundin|kontakt)(?![\wäöüß])[\s:,\-]*/i)){type=PRE[m[1].toLowerCase()];s=' '+raw.slice(m[0].length)+' ';}
   else if(m=raw.match(/^\s*erinnere mich (?:daran,?\s*|an |zu )?/i)){type='task';s=' '+raw.slice(m[0].length)+' ';}
-  if(type==='goal'||type==='habit'||type==='note')return{type,title:cap(s.trim()),date:'',time:''};
+  if(type==='goal'||type==='habit'||type==='note'||type==='friend')return{type,title:cap(s.trim()),date:'',time:''};
   const hasBis=/(?<![\wäöüß])bis(?![\wäöüß])/i.test(raw);
   const cut=mm=>{s=s.replace(mm[0],' ')};
   const PD='(?:(?:am|bis|für|den|zum|ab)\\s+)?';
@@ -197,7 +201,9 @@ function parse(raw){
   if(!date&&(m=s.match(rx('übermorgen')))){date=addDays(t0,2);cut(m)}
   if(!date&&(m=s.match(rx(PD+'morgen')))){date=addDays(t0,1);cut(m)}
   if(!date&&(m=s.match(rx(PD+'heute')))){date=t0;cut(m)}
-  if(!date&&(m=s.match(rx('in\\s+(\\d+|'+NW+')\\s+(tagen|tag|wochen|woche)')))){date=addDays(t0,nv(m[1])*(/woche/i.test(m[2])?7:1));cut(m)}
+  if(!date&&(m=s.match(rx('in\\s+(\\d+|'+NW+')\\s+(tagen|tag|wochen|woche|monaten|monat)')))){
+    if(/monat/i.test(m[2])){const dd=fromYmd(t0);dd.setMonth(dd.getMonth()+nv(m[1]));date=ymd(dd)}
+    else date=addDays(t0,nv(m[1])*(/woche/i.test(m[2])?7:1));cut(m)}
   if(!date&&(m=s.match(rx('(?:nächste|kommende)\\s+woche')))){date=addDays(t0,7);cut(m)}
   if(!date&&(m=s.match(rx(PD+'(?:(?:nächsten?|kommenden?)\\s+)?(montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)')))){
     let diff=(WDAY[m[1].toLowerCase()]-new Date().getDay()+7)%7;if(diff===0)diff=7;date=addDays(t0,diff);cut(m)}
@@ -213,6 +219,10 @@ function parse(raw){
   let title=s.replace(/\s+/g,' ').trim();
   for(let i=0;i<3;i++)title=title.replace(/^(am|um|den|für|bis|ab|zum|zur|und|von)\s+/i,'').replace(/\s+(am|um|den|für|bis|ab|zum|und|von)$/i,'').trim();
   title=title.replace(/^[,:\-\s]+|[,:\-\s]+$/g,'');
+  // Füllwörter wie „Ich habe einen …“ entfernen, damit nur der Kern bleibt
+  const SUBJ=/^(?:(?:ich|wir)\s+)?(?:habe|hab|haben|bekomme|bekommen|kriege|schreibe|schreiben|muss|müssen|werde|will|möchte|brauche|hätte)\s+(?:noch\s+|auch\s+|bald\s+)?(?:(?:einen|eine|einem|ein|keinen|meinen|meine|meinem|mein|den|die|das)\s+)?/i;
+  const t2=title.replace(SUBJ,'').replace(/\s+(?:habe|hab|haben)\s+(?:ich|wir)$/i,'').replace(/^(?:ich|wir)\s+/i,'').trim();
+  if(t2)title=t2;
   if(!type){
     const low=raw.toLowerCase();
     const EV=/(test|schularbeit|prüfung|klausur|abgabe|termin|treffen|arzt|meeting|geburtstag|training|unterricht|präsentation|party|konzert|kino|besprechung)/;
@@ -228,7 +238,8 @@ function parse(raw){
 function addFromText(raw){
   raw=raw.trim();if(!raw)return;
   const p=parse(raw);let msg,undo,after;
-  if(p.type==='goal'){const o={id:uid(),title:p.title,progress:0};S.goals.push(o);msg='Ziel: '+p.title;undo=()=>S.goals=S.goals.filter(x=>x!==o);tab='goals'}
+  if(p.type==='friend'){const names=p.title.split(/\s*(?:,|\bund\b)\s*/i).filter(Boolean).map(cap);const os=names.map(n=>({id:uid(),name:n,last:''}));S.friends.push(...os);msg='Freund'+(os.length>1?'e':'')+': '+names.join(', ');undo=()=>S.friends=S.friends.filter(x=>!os.includes(x));tab='home'}
+  else if(p.type==='goal'){const o={id:uid(),title:p.title,progress:0};S.goals.push(o);msg='Ziel: '+p.title;undo=()=>S.goals=S.goals.filter(x=>x!==o);tab='goals'}
   else if(p.type==='habit'){const o={id:uid(),title:p.title,log:{}};S.habits.push(o);msg='Gewohnheit: '+p.title;undo=()=>S.habits=S.habits.filter(x=>x!==o);tab='home'}
   else if(p.type==='note'){const o={id:uid(),text:p.title,created:Date.now()};S.notes.unshift(o);msg='Notiz gespeichert';undo=()=>S.notes=S.notes.filter(x=>x!==o);tab='notes'}
   else if(p.type==='task'){const o={id:uid(),title:p.title,done:false,due:p.date,created:Date.now()};S.tasks.push(o);msg='Aufgabe: '+p.title+(p.date?' · '+rel(p.date):'');undo=()=>S.tasks=S.tasks.filter(x=>x!==o);tab='tasks'}
@@ -244,7 +255,8 @@ const ROT=[
  {id:'goalw',q:'Welches Ziel willst du diese Woche voranbringen?',ph:'z. B. Unity-Prototyp fertig machen',on:v=>{S.goals.push({id:uid(),title:cap(v),progress:0})}},
  {id:'habit',q:'Welche kleine Gewohnheit würde dir gerade gut tun?',ph:'z. B. 10 Minuten lernen',on:v=>{S.habits.push({id:uid(),title:cap(v),log:{}})}},
  {id:'school',q:'Was steht diese Woche in der Schule an?',ph:'z. B. Test Mathe am Freitag um 8 Uhr',on:v=>addFromText(v)},
- {id:'hobby',q:'Woran willst du diese Woche als Hobby arbeiten?',ph:'z. B. Unity-Labyrinth: Gegner-KI',on:v=>{S.notes.unshift({id:uid(),text:v+' #hobby',created:Date.now()})}}
+ {id:'hobby',q:'Woran willst du diese Woche als Hobby arbeiten?',ph:'z. B. Unity-Labyrinth: Gegner-KI',on:v=>{S.notes.unshift({id:uid(),text:v+' #hobby',created:Date.now()})}},
+ {id:'friends',q:'Wen hast du länger nicht gesehen oder geschrieben?',hint:'Mehrere Namen mit Komma trennen. Ich erinnere dich ans Anschreiben.',ph:'z. B. Luki, Beni',on:v=>addFromText('Freund: '+v)}
 ];
 let curDq=null;
 function nextDq(){
@@ -265,6 +277,46 @@ const openTasks=()=>S.tasks.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').local
 const streak=h=>{let d=today();if(!h.log[d])d=addDays(d,-1);let n=0;while(h.log[d]){n++;d=addDays(d,-1)}return n};
 const goalCard=g=>`<div class="card goal" data-act="editGoal" data-id="${g.id}"><div class="h"><b>${esc(g.title)}</b><em>${g.progress}%</em></div><div class="bar"><i style="width:${g.progress}%"></i></div></div>`;
 
+/* ---------- Statt scrollen: konkrete Ideen ---------- */
+const GENERIC=['10 Minuten spazieren gehen – Handy bleibt zu Hause','20 Liegestütze oder Kniebeugen machen','Dein Zimmer 10 Minuten aufräumen','Skizziere auf Papier deine nächste Spiel-Idee','Lies 10 Seiten in einem Buch','Koch oder bereite dir etwas Gutes zu essen vor'];
+let ideaI=0;
+const daysAgo=s=>s?Math.round((fromYmd(today())-fromYmd(s))/864e5):null;
+function ideas(){
+  const t=today(),l=[];
+  S.events.filter(e=>e.date>=t&&e.date<=addDays(t,7)&&/(?<![\wäöüß])(test|tests|testtermin|schularbeit|prüfung|klausur|abgabe|präsentation)(?![\wäöüß])/i.test(e.title)).sort(evSort).forEach(e=>{
+    const n=Math.round((fromYmd(e.date)-fromYmd(t))/864e5);
+    l.push({text:'15 Minuten lernen für „'+e.title+'“',sub:n===0?'Das ist heute!':n===1?'Morgen ist es so weit':'In '+n+' Tagen',kind:'timer'})});
+  openTasks().filter(x=>x.due&&x.due<=addDays(t,1)).slice(0,2).forEach(x=>l.push({text:'10 Minuten an „'+x.title+'“ arbeiten',sub:'Fällig: '+rel(x.due),kind:'timer'}));
+  const fr=S.friends.slice().sort((a,b)=>(a.last||'0').localeCompare(b.last||'0'));
+  fr.filter(f=>daysAgo(f.last)===null||daysAgo(f.last)>=7).forEach(f=>{const d=daysAgo(f.last);
+    l.push({text:'Schreib '+f.name+' kurz an',sub:d===null?'Noch kein Kontakt in der App notiert – frag, ob ihr was macht':'Letzter Kontakt vor '+d+' Tagen',kind:'friend',ref:f.id})});
+  if(!S.friends.length)l.push({text:'Wen hast du länger nicht gesehen?',sub:'Trag Freunde ein, dann erinnere ich dich ans Anschreiben und an Hangouts.',kind:'addfriend'});
+  else if(!l.some(x=>x.kind==='friend'))l.push({text:'Plan selbst einen Hangout mit '+fr[0].name,sub:'Nicht warten, bis dich andere einladen',kind:'friend',ref:fr[0].id});
+  S.habits.filter(h=>!h.log[t]).forEach(h=>l.push({text:h.title+' – heute noch erledigen',sub:'Gewohnheit',kind:'habit',ref:h.id}));
+  S.goals.filter(g=>g.progress<100).slice(0,2).forEach(g=>l.push({text:'10 Minuten an „'+g.title+'“ arbeiten',sub:'Ziel · '+g.progress+'%',kind:'timer'}));
+  GENERIC.forEach(x=>l.push({text:x,sub:'Offline-Idee',kind:'timer'}));
+  return l;
+}
+const win=()=>{S.wins.push(today());S.wins=S.wins.slice(-300);save()};
+function ideaCard(){
+  const L=ideas(),i=L[ideaI%L.length],t=today(),wk=S.wins.filter(d=>d>addDays(t,-7)).length;
+  const main=i.kind==='friend'?`<button class="btn" data-act="hangout" data-id="${i.ref}">Hangout planen</button><button class="btn primary" data-act="friendDone" data-id="${i.ref}">Geschrieben ✓</button>`
+    :i.kind==='addfriend'?`<button class="btn primary" data-act="prefill" data-v="Freund: ">Freund eintragen</button>`
+    :i.kind==='habit'?`<button class="btn primary" data-act="habitIdea" data-id="${i.ref}">Erledigt ✓</button>`
+    :`<button class="btn primary" data-act="doIdea">Mach ich</button>`;
+  return `<div class="sec"><h2>Statt TikTok</h2>${wk?`<span class="badge">🔥 ${wk}× diese Woche</span>`:''}</div><div class="card idea"><h3>${esc(i.text)}</h3><p>${esc(i.sub)}</p><div class="row wrap"><button class="btn ghost" data-act="nextIdea">Andere Idee</button>${main}</div></div>`;
+}
+const friendsSec=()=>{
+  return `<div class="sec"><h2>Freunde</h2></div><div class="habits">`+S.friends.map(f=>{const d=daysAgo(f.last);
+    return `<button class="habit" data-act="editFriend" data-id="${f.id}"><b>${esc(f.name)}</b><span>${d===null?'noch nie notiert':d===0?'heute geschrieben':'vor '+d+' Tagen'}</span></button>`}).join('')+
+    `<button class="habit add" data-act="prefill" data-v="Freund: " aria-label="Freund hinzufügen">${svg('plus')}</button></div>`;
+};
+const mailSec=()=>{
+  let o=`<div class="sec"><h2>E-Mails${mailUnread!==null?' · '+mailUnread+' ungelesen':''}</h2>${mails?'<button data-act="mailLoad">Aktualisieren</button>':''}</div>`;
+  if(!S.gClient)return o+`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">Verbinde dein Gmail (nur Lesen), um ungelesene Mails hier zu sehen.</p><button class="btn primary" data-act="settings">Einrichten</button></div>`;
+  if(!mails)return o+`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">${esc(mailErr)||'Tippe, um deine ungelesenen E-Mails zu laden.'}</p><button class="btn primary" data-act="mailLoad">E-Mails laden</button></div>`;
+  return o+(mails.length?mails.map(m=>`<div class="item"><div class="grow"><div class="s">${esc(m.from)}</div><div class="t">${esc(m.subj)}</div></div><a class="badge" href="https://mail.google.com/mail/u/0/#inbox/${encodeURIComponent(m.id)}" target="_blank" rel="noopener">Öffnen</a><button class="badge" data-act="mailTask" data-id="${esc(m.id)}">+ Aufgabe</button></div>`).join(''):`<div class="empty">Keine ungelesenen Mails. 🎉</div>`);
+};
 function viewHome(){
   const t=today(),d=new Date(),h=d.getHours();
   const hello=(h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend')+(S.name?', '+esc(S.name):'');
@@ -275,13 +327,16 @@ function viewHome(){
     `<input class="field" id="dqIn" placeholder="${esc(q.ph||'')}" enterkeyhint="done"><div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn ghost" data-act="dqSkip">Später</button><button class="btn primary" data-act="dqAnswer">Weiter</button></div>`)+
     `${q.chips?'<div class="row" style="justify-content:flex-end"><button class="btn ghost" data-act="dqSkip">Später</button></div>':''}</div>`}
   else if(S.focus&&S.focus.date===t)o+=`<div class="card hero"><p style="margin:0 0 4px">Fokus heute</p><h3 style="margin:0">${esc(S.focus.text)}</h3></div>`;
+  o+=ideaCard();
   const ev=S.events.filter(e=>e.date===t||e.date===addDays(t,1)).sort(evSort);
   o+=`<div class="sec"><h2>Termine</h2><button data-act="tab" data-id="cal">Alle</button></div>`;
   o+=ev.length?ev.map(e=>(e.date!==t&&!ev.some(x=>x.date===t&&0)?'':'')+`<div class="item" data-act="editEvent" data-id="${e.id}"><div class="time ${e.time?'':'allday'}">${e.time||'ganztägig'}</div><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${rel(e.date)}</div></div></div>`).join(''):`<div class="empty">Heute und morgen ist nichts geplant.<br>Sag z. B. „Test Mathe am Freitag um 8 Uhr“.</div>`;
   const tk=openTasks().filter(x=>!x.due||x.due<=addDays(t,2)).slice(0,5);
   o+=`<div class="sec"><h2>Aufgaben</h2><button data-act="tab" data-id="tasks">Alle</button></div>`;
   o+=tk.length?tk.map(taskItem).join(''):`<div class="empty">Keine dringenden Aufgaben. Gut gemacht!</div>`;
+  o+=mailSec();
   o+=`<div class="sec"><h2>Gewohnheiten</h2></div><div class="habits">`+S.habits.map(hb=>{const on=!!hb.log[t],st=streak(hb);return`<button class="habit ${on?'on':''}" data-act="toggleHabit" data-id="${hb.id}"><b>${esc(hb.title)}</b><span>${on?'✓ erledigt':'offen'}${st?' · 🔥'+st:''}</span></button>`}).join('')+`<button class="habit add" data-act="prefill" data-v="Gewohnheit: " aria-label="Gewohnheit hinzufügen">${svg('plus')}</button></div>`;
+  o+=friendsSec();
   if(S.goals.length)o+=`<div class="sec"><h2>Ziele</h2><button data-act="tab" data-id="goals">Alle</button></div>`+S.goals.slice(0,3).map(goalCard).join('');
   return o;
 }
@@ -325,13 +380,14 @@ function render(){
 }
 
 /* ---------- Sheets & Toast ---------- */
-function openSheet(title,body,onSave,onDelete){
-  $('#sheet').innerHTML=`<div class="grab"></div><h3>${title}</h3>${body}<div class="row">${onDelete?'<button class="btn danger" id="shDel">Löschen</button>':''}<button class="btn primary" id="shSave">Speichern</button></div>`;
+function openSheet(title,body,onSave,onDelete,label='Speichern'){
+  $('#sheet').innerHTML=`<div class="grab"></div><h3>${title}</h3>${body}<div class="row">${onDelete?'<button class="btn danger" id="shDel">Löschen</button>':''}<button class="btn primary" id="shSave">${label}</button></div>`;
   $('#scrim').classList.add('on');$('#sheet').classList.add('on');
   $('#shSave').onclick=()=>{onSave();closeSheet()};
   if(onDelete)$('#shDel').onclick=()=>{onDelete();closeSheet()};
 }
-function closeSheet(){$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');save();render()}
+let tmr=null;
+function closeSheet(){clearInterval(tmr);$('#scrim').classList.remove('on');$('#sheet').classList.remove('on');save();render()}
 $('#scrim').onclick=closeSheet;
 let tt;
 function toast(msg,undo){
@@ -342,7 +398,31 @@ function toast(msg,undo){
 
 /* ---------- Aktionen ---------- */
 const find=(a,id)=>a.find(x=>x.id===id);
+function planHangout(id){
+  const f=find(S.friends,id);if(!f)return;
+  let diff=(6-new Date().getDay()+7)%7;if(diff<2)diff+=7;
+  const date=addDays(today(),diff);
+  S.events.push({id:uid(),title:'Hangout mit '+f.name,date,time:'15:00'});
+  S.tasks.push({id:uid(),title:'Frag '+f.name+', ob Samstag passt',done:false,due:today(),created:Date.now()});
+  win();save();render();toast('Hangout am '+rel(date)+' eingetragen – jetzt '+f.name+' fragen!');
+}
+function focusSheet(text){
+  let left=600;const fmt=n=>pad(Math.floor(n/60))+':'+pad(n%60);
+  openSheet('Los geht’s',`<p style="font-size:18px;margin:0 0 4px">${esc(text)}</p><p style="color:var(--mu);margin:0 0 14px;font-size:14px">Handy weglegen. 10 Minuten, nur das.</p><div id="cd" style="font-size:52px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:var(--ac2)">10:00</div>`,()=>{win();toast('Stark! Das war besser als scrollen. 💪')},null,'Geschafft ✓');
+  tmr=setInterval(()=>{left--;const c=$('#cd');if(c)c.textContent=fmt(Math.max(left,0));if(left<=0){clearInterval(tmr);if(navigator.vibrate)navigator.vibrate([200,100,200])}},1000);
+}
 const ACT={
+  nextIdea:()=>{ideaI++;render()},
+  doIdea:()=>{const L=ideas(),i=L[ideaI%L.length];focusSheet(i.text)},
+  habitIdea:id=>{const h=find(S.habits,id);h.log[today()]=1;win();render();toast('Erledigt: '+h.title)},
+  friendDone:id=>{const f=find(S.friends,id);f.last=today();win();render();toast('Super, '+f.name+' ist wieder auf dem Radar.')},
+  hangout:id=>planHangout(id),
+  editFriend:id=>{const f=find(S.friends,id),d=daysAgo(f.last);
+    openSheet(esc(f.name),`<p style="color:var(--mu);margin:0 0 14px">${d===null?'Noch kein Kontakt notiert.':d===0?'Heute geschrieben.':'Letzter Kontakt vor '+d+' Tagen.'}</p><button class="btn" id="hg">Hangout planen</button>`,
+      ()=>{f.last=today();win()},()=>{S.friends=S.friends.filter(x=>x!==f)},'Habe geschrieben ✓');
+    $('#hg').onclick=()=>{closeSheet();planHangout(id)}},
+  mailLoad:()=>connectMail(),
+  mailTask:id=>{const m=(mails||[]).find(x=>x.id===id);if(!m)return;S.tasks.push({id:uid(),title:'Antworten: '+m.subj,done:false,due:'',created:Date.now()});save();toast('Aufgabe angelegt')},
   tab:id=>{tab=id;render();window.scrollTo(0,0)},
   toggleTask:id=>{const t=find(S.tasks,id);t.done=!t.done;save();render()},
   toggleHabit:id=>{const h=find(S.habits,id),d=today();if(h.log[d])delete h.log[d];else h.log[d]=1;save();render()},
@@ -366,10 +446,11 @@ const ACT={
     openSheet('Notiz',`<textarea class="field" id="f1" rows="6">${esc(n.text)}</textarea>`,()=>{n.text=$('#f1').value.trim()||n.text},()=>{S.notes=S.notes.filter(x=>x!==n)})},
   settings:()=>{
     openSheet('Einstellungen',`<label>Dein Name</label><input class="field" id="f1" value="${esc(S.name)}">
+      <label>Google Client-ID (für Gmail, nur Lesen)</label><input class="field" id="f2" placeholder="1234…apps.googleusercontent.com" value="${esc(S.gClient)}" autocapitalize="off" autocorrect="off" spellcheck="false">
       <label>Daten</label><div class="row" style="margin:0"><button class="btn" id="bx">Sichern</button><button class="btn" id="bi">Laden</button><button class="btn danger" id="br">Alles löschen</button></div>
       <input type="file" id="fi" accept="application/json" hidden>
       <p style="color:var(--mu);font-size:13px">Alles wird nur auf diesem Gerät gespeichert. Mit „Sichern“ erhältst du eine Datei als Backup.</p>`,
-      ()=>{S.name=$('#f1').value.trim()});
+      ()=>{S.name=$('#f1').value.trim();const g=$('#f2').value.trim();if(g!==S.gClient){S.gClient=g;mails=null;mailErr=''}});
     $('#bx').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='life-dashboard-'+today()+'.json';a.click()};
     $('#bi').onclick=()=>$('#fi').click();
     $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(defaults(),JSON.parse(r.result));closeSheet();toast('Daten geladen')}catch(x){toast('Datei ungültig')}};r.readAsText(f)};
@@ -378,6 +459,31 @@ const ACT={
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const f=ACT[el.dataset.act];if(f)f(el.dataset.id,el,e)});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='dqIn')ACT.dqAnswer(null,e.target)});
+
+/* ---------- Gmail (nur Lesen, direkt im Browser) ---------- */
+let mails=null,mailUnread=null,mailErr='',gTok=null;
+const loadGis=()=>new Promise((ok,no)=>{if(window.google&&google.accounts&&google.accounts.oauth2)return ok();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.onload=ok;s.onerror=()=>no(new Error('Google-Anmeldung nicht erreichbar (Internet?)'));document.head.appendChild(s)});
+async function connectMail(){
+  if(!S.gClient){toast('Erst die Client-ID eintragen');return ACT.settings()}
+  if(gTok)return fetchMail();
+  try{await loadGis()}catch(e){mailErr=e.message;return render()}
+  google.accounts.oauth2.initTokenClient({client_id:S.gClient,scope:'https://www.googleapis.com/auth/gmail.readonly',
+    callback:r=>{if(r.error){mailErr='Anmeldung fehlgeschlagen: '+r.error;render();return}gTok=r.access_token;fetchMail()},
+    error_callback:e=>{mailErr='Anmeldung abgebrochen';render()}}).requestAccessToken();
+}
+async function fetchMail(){
+  const h={Authorization:'Bearer '+gTok},api='https://gmail.googleapis.com/gmail/v1/users/me/';
+  const j=async u=>{const r=await fetch(api+u,{headers:h});if(r.status===401){gTok=null;throw new Error('Sitzung abgelaufen – bitte erneut tippen')}if(!r.ok)throw new Error('Gmail-Fehler '+r.status);return r.json()};
+  try{
+    const [lab,list]=await Promise.all([j('labels/INBOX'),j('messages?maxResults=8&q='+encodeURIComponent('in:inbox is:unread'))]);
+    mailUnread=lab.messagesUnread??null;
+    mails=await Promise.all((list.messages||[]).map(m=>j('messages/'+m.id+'?format=metadata&metadataHeaders=From&metadataHeaders=Subject').then(x=>{
+      const g=n=>((x.payload.headers||[]).find(y=>y.name===n)||{}).value||'';
+      return{id:x.id,from:g('From').replace(/<.*>/,'').replace(/"/g,'').trim()||g('From'),subj:g('Subject')||'(kein Betreff)'}})));
+    mailErr='';
+  }catch(e){mails=null;mailErr=e.message}
+  render();
+}
 
 /* ---------- Eingabeleiste & Sprache ---------- */
 const inp=$('#inp'),mic=$('#mic'),go=$('#go');
