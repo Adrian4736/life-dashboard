@@ -131,6 +131,7 @@ a.badge,button.badge{text-decoration:none;color:var(--ac2);padding:6px 11px}
 .nav{display:flex;background:rgba(19,23,38,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:6px}
 .nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:18px;color:var(--mu);font-size:10px;transition:.25s}
 .chip.sm{padding:7px 13px;font-size:13px}
+a.chip{text-decoration:none;color:inherit;display:inline-block}
 .nav button.on{color:var(--tx);background:var(--s2)}
 .nav button.on svg{stroke:var(--ac2)}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.25s;z-index:40}
@@ -194,7 +195,7 @@ const svg=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 /* ---------- Daten ---------- */
 const KEY='lifedash.v1';
-const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],friends:[],wins:[],myActs:[],gClient:'',seen:[],likes:[],dislikes:[],watch:[],nfTop:[],nfCount:0,topics:['Unity Spieleentwicklung Tutorial','3D-Druck Tipps','Autodesk Inventor Tutorial','Game Design Analyse','Low Poly Art'],mood:{},focus:null,dq:{date:'',ids:[]}});
+const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],friends:[],wins:[],myActs:[],favs:[],tmdbKey:'',ytKey:'',cache:{},gClient:'',seen:[],likes:[],dislikes:[],watch:[],nfTop:[],nfCount:0,topics:['Unity Spieleentwicklung Tutorial','3D-Druck Tipps','Autodesk Inventor Tutorial','Game Design Analyse','Low Poly Art'],mood:{},focus:null,dq:{date:'',ids:[]}});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let tab='home',noteFilter='',showDone=false;
@@ -208,10 +209,10 @@ const nv=x=>NUMW[x.toLowerCase()]||+x;
 const rx=p=>new RegExp('(?<![\\wäöüß])(?:'+p+')(?![\\wäöüß])','i');
 function parse(raw){
   const t0=today();let s=' '+raw+' ',type='',date='',time='',m;
-  const PRE={ziel:'goal',gewohnheit:'habit',habit:'habit',routine:'habit',notiz:'note',idee:'note',aufgabe:'task',todo:'task','to-do':'task',termin:'event',erinnerung:'task',freund:'friend',freundin:'friend',kontakt:'friend',thema:'topic',serie:'watch',film:'watch',aktivität:'activity',aktivitaet:'activity'};
-  if(m=raw.match(/^\s*(ziel|gewohnheit|habit|routine|notiz|idee|aufgabe|todo|to-do|termin|erinnerung|freund|freundin|kontakt|thema|serie|film|aktivität|aktivitaet)(?![\wäöüß])[\s:,\-]*/i)){type=PRE[m[1].toLowerCase()];s=' '+raw.slice(m[0].length)+' ';}
+  const PRE={ziel:'goal',gewohnheit:'habit',habit:'habit',routine:'habit',notiz:'note',idee:'note',aufgabe:'task',todo:'task','to-do':'task',termin:'event',erinnerung:'task',freund:'friend',freundin:'friend',kontakt:'friend',thema:'topic',serie:'watch',film:'watch',aktivität:'activity',aktivitaet:'activity',favoriten:'fav',favorit:'fav',lieblinge:'fav'};
+  if(m=raw.match(/^\s*(ziel|gewohnheit|habit|routine|notiz|idee|aufgabe|todo|to-do|termin|erinnerung|freund|freundin|kontakt|thema|serie|film|aktivität|aktivitaet|favoriten|favorit|lieblinge)(?![\wäöüß])[\s:,\-]*/i)){type=PRE[m[1].toLowerCase()];s=' '+raw.slice(m[0].length)+' ';}
   else if(m=raw.match(/^\s*erinnere mich (?:daran,?\s*|an |zu )?/i)){type='task';s=' '+raw.slice(m[0].length)+' ';}
-  if(type==='goal'||type==='habit'||type==='note'||type==='friend'||type==='topic'||type==='watch'||type==='activity')return{type,title:cap(s.trim()),date:'',time:''};
+  if(type==='goal'||type==='habit'||type==='note'||type==='friend'||type==='topic'||type==='watch'||type==='activity'||type==='fav')return{type,title:cap(s.trim()),date:'',time:''};
   const hasBis=/(?<![\wäöüß])bis(?![\wäöüß])/i.test(raw);
   const cut=mm=>{s=s.replace(mm[0],' ')};
   const PD='(?:(?:am|bis|für|den|zum|ab)\\s+)?';
@@ -265,8 +266,9 @@ function addFromText(raw){
   const before=allIds();
   const p=parse(raw);let msg,undo,after;
   if(p.type==='friend'){const names=p.title.split(/\s*(?:,|\bund\b)\s*/i).filter(Boolean).map(cap);const os=names.map(n=>({id:uid(),name:n,last:''}));S.friends.push(...os);msg='Freund'+(os.length>1?'e':'')+': '+names.join(', ');undo=()=>S.friends=S.friends.filter(x=>!os.includes(x));tab='home'}
+  else if(p.type==='fav'){const fs=p.title.split(/\s*;\s*/).filter(Boolean);S.favs.push(...fs);S.cache.nf=null;nfItems=null;recCache=null;msg=fs.length+(fs.length>1?' Favoriten gemerkt':' Favorit gemerkt');undo=()=>{S.favs.splice(S.favs.length-fs.length,fs.length);S.cache.nf=null;nfItems=null};tab='disc';setTimeout(()=>discLoad(),60)}
   else if(p.type==='activity'){const o={k:'c'+uid(),short:p.title,ask:'Hast du {d} Lust auf '+p.title+'?',m:'eigene',plan:1,time:''};S.myActs.push(o);msg='Aktivität: '+p.title;undo=()=>S.myActs=S.myActs.filter(x=>x!==o);tab='home'}
-  else if(p.type==='topic'){S.topics.push(p.title);msg='YouTube-Thema: '+p.title;undo=()=>S.topics.pop();tab='disc'}
+  else if(p.type==='topic'){const ts=p.title.split(/\s*;\s*/).filter(Boolean);S.topics.push(...ts);msg=ts.length>1?ts.length+' YouTube-Themen hinzugefügt':'YouTube-Thema: '+ts[0];undo=()=>{S.topics.splice(S.topics.length-ts.length,ts.length)};tab='disc'}
   else if(p.type==='watch'){const o={id:uid(),title:p.title};S.watch.push(o);recCache=null;msg='Watchlist: '+p.title;undo=()=>S.watch=S.watch.filter(x=>x!==o);tab='disc'}
   else if(p.type==='goal'){const o={id:uid(),title:p.title,progress:0};S.goals.push(o);msg='Ziel: '+p.title;undo=()=>S.goals=S.goals.filter(x=>x!==o);tab='goals'}
   else if(p.type==='habit'){const o={id:uid(),title:p.title,log:{}};S.habits.push(o);msg='Gewohnheit: '+p.title;undo=()=>S.habits=S.habits.filter(x=>x!==o);tab='home'}
@@ -499,13 +501,21 @@ const MEDIA=[
  {t:'Everything Everywhere All at Once',k:'Film',g:['Sci-Fi','Comedy','Drama'],w:'Multiversum-Chaos mit Herz'},
  {t:'Ready Player One',k:'Film',g:['Sci-Fi','Gaming','Abenteuer'],w:'Eine Jagd durch eine virtuelle Spielwelt'},
  {t:'The Imitation Game',k:'Film',g:['Drama','Tech'],w:'Wie Alan Turing den Enigma-Code knackte'},
- {t:'Knives Out',k:'Film',g:['Krimi','Comedy'],w:'Moderner Whodunit mit viel Witz'}
+ {t:'Knives Out',k:'Film',g:['Krimi','Comedy'],w:'Moderner Whodunit mit viel Witz'},
+ {t:'JoJo’s Bizarre Adventure',k:'Serie',g:['Anime','Abenteuer','Fantasy'],w:'Stylisch, schräg und voller Kämpfe mit Köpfchen'},
+ {t:'Jujutsu Kaisen',k:'Serie',g:['Anime','Fantasy','Abenteuer'],w:'Flüche, Magie und coole Kämpfe'},
+ {t:'One Punch Man',k:'Serie',g:['Anime','Comedy','Abenteuer'],w:'Ein Held, der alles mit einem Schlag besiegt'},
+ {t:'One Piece',k:'Serie',g:['Anime','Abenteuer','Comedy'],w:'Piratenabenteuer mit riesiger Welt'},
+ {t:'Suits',k:'Serie',g:['Drama','Comedy'],w:'Anwälte, Tricks und schlagfertige Dialoge'},
+ {t:'Key & Peele',k:'Serie',g:['Comedy'],w:'Sketch-Comedy, perfekt für zwischendurch'},
+ {t:'Taskmaster',k:'Serie',g:['Comedy'],w:'Prominente lösen absurde Aufgaben'},
+ {t:'The Twilight Zone',k:'Serie',g:['Sci-Fi','Mystery'],w:'Der Klassiker für kurze, verdrehte Geschichten'}
 ];
 const norm=s=>s.toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
 let recCache=null;
 function recs(){
   const gs={},add=(t,w)=>{const m=MEDIA.find(x=>norm(x.t)===norm(t));if(m)m.g.forEach(g=>gs[g]=(gs[g]||0)+w)};
-  S.seen.forEach(t=>add(t,1));S.likes.forEach(t=>add(t,2));S.dislikes.forEach(t=>add(t,-2));
+  S.seen.forEach(t=>add(t,1));S.likes.forEach(t=>add(t,2));S.favs.forEach(t=>add(t,2));S.dislikes.forEach(t=>add(t,-2));
   return MEDIA.map((m,i)=>({i,sc:m.g.reduce((a,g)=>a+(gs[g]||0),0)+Math.random()*1.5}))
     .filter(x=>{const t=MEDIA[x.i].t;return !S.seen.includes(t)&&!S.dislikes.includes(t)&&!S.watch.some(w=>norm(w.title)===norm(t))})
     .sort((a,b)=>b.sc-a.sc).slice(0,5).map(x=>x.i);
@@ -523,13 +533,103 @@ function importNetflix(txt){
   toast(names.length+' Titel importiert, '+hit+' davon kenne ich und blende sie aus');
 }
 document.addEventListener('change',e=>{if(e.target.id!=='nfIn')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importNetflix(String(r.result));r.readAsText(f)});
+/* ---------- Live-Daten: Netflix-Vorschläge (TMDB) & YouTube-Vorschaubilder ---------- */
+let nfItems=null,nfBusy=false,nfErr='',ytVids=null,ytvBusy=false,ytvErr='',trailerOpen='';
+const dayKey=()=>new Date().toISOString().slice(0,10);
+const rng=s=>{let h=1779033703^s.length;for(let i=0;i<s.length;i++){h=Math.imul(h^s.charCodeAt(i),3432918353);h=h<<13|h>>>19}
+  return()=>{h=Math.imul(h^h>>>16,2246822507);h=Math.imul(h^h>>>13,3266489909);h^=h>>>16;return(h>>>0)/4294967296}};
+const dec=s=>{const t=document.createElement('textarea');t.innerHTML=s;return t.value};
+async function tm(p,q=''){
+  const k=S.tmdbKey,bearer=k.length>40,u='https://api.themoviedb.org/3'+p+'?language=de-DE'+(bearer?'':'&api_key='+encodeURIComponent(k))+q;
+  const r=await fetch(u,bearer?{headers:{Authorization:'Bearer '+k}}:undefined);
+  if(!r.ok)throw new Error(r.status===401?'TMDB-Schlüssel ungültig':'TMDB-Fehler '+r.status);return r.json();
+}
+async function nfLoad(){
+  if(!S.tmdbKey)return;
+  const d=dayKey(),c=S.cache.nf;
+  if(c&&c.d===d&&c.k===S.favs.length){nfItems=c.items;return}
+  nfBusy=true;nfErr='';render();
+  try{
+    const ids=S.cache.ids=S.cache.ids||{},rnd=rng(d+S.favs.length);
+    await Promise.all(S.favs.map(async t=>{if(ids[t]!==undefined)return;
+      const r=await tm('/search/multi','&query='+encodeURIComponent(t)),x=(r.results||[]).find(z=>z.media_type==='tv'||z.media_type==='movie');
+      ids[t]=x?{id:x.id,type:x.media_type,g:x.genre_ids||[]}:null}));
+    const known=new Set([...S.favs,...S.seen,...S.dislikes,...S.watch.map(w=>w.title)].map(norm));
+    const pool=S.favs.map(t=>ids[t]).filter(Boolean).sort(()=>rnd()-.5);
+    const freq=new Map();
+    await Promise.all(pool.slice(0,8).map(async p=>{
+      const r=await tm(`/${p.type}/${p.id}/recommendations`).catch(()=>({results:[]}));
+      (r.results||[]).forEach(x=>{const type=x.media_type||p.type,k=type+x.id,e=freq.get(k)||{x,type,n:0};e.n++;freq.set(k,e)})}));
+    const nm=x=>x.name||x.title||'';
+    let cand=[...freq.values()].filter(e=>e.x.poster_path&&!known.has(norm(nm(e.x)))).sort((a,b)=>b.n-a.n||b.x.vote_average-a.x.vote_average).slice(0,16);
+    const onNf=async e=>{try{const r=await tm(`/${e.type}/${e.x.id}/watch/providers`);const a=(r.results||{}).AT;return !!(a&&(a.flatrate||[]).some(p=>p.provider_id===8))}catch(_){return false}};
+    const ok=(await Promise.all(cand.map(onNf)));cand=cand.filter((_,i)=>ok[i]);
+    if(cand.length<8){
+      const gc={};pool.forEach(p=>p.g.forEach(g=>gc[g]=(gc[g]||0)+1));
+      const gs=Object.keys(gc).sort((a,b)=>gc[b]-gc[a]).slice(0,3).join('|'),pg=1+Math.floor(rnd()*3);
+      for(const type of['tv','movie']){
+        const r=await tm('/discover/'+type,`&with_watch_providers=8&watch_region=AT&sort_by=popularity.desc&page=${pg}`+(gs?'&with_genres='+gs:'')).catch(()=>({results:[]}));
+        (r.results||[]).forEach(x=>{if(x.poster_path&&!known.has(norm(nm(x)))&&!cand.some(e=>e.x.id===x.id&&e.type===type))cand.push({x,type,n:0})})}
+    }
+    const chosen=cand.map(e=>({e,r:rnd()+e.n*.3})).sort((a,b)=>b.r-a.r).slice(0,6).map(o=>o.e);
+    nfItems=await Promise.all(chosen.map(async e=>{
+      let tr='',ov=e.x.overview||'';
+      try{const v=await tm(`/${e.type}/${e.x.id}/videos`,'&include_video_language=de,en,null');
+        const yt=(v.results||[]).filter(z=>z.site==='YouTube'),f=yt.find(z=>z.type==='Trailer'&&z.iso_639_1==='de')||yt.find(z=>z.type==='Trailer')||yt.find(z=>z.type==='Teaser')||yt[0];tr=f?f.key:''}catch(_){}
+      return{k:e.type+e.x.id,type:e.type,t:nm(e.x),ov,img:'https://image.tmdb.org/t/p/w780'+(e.x.backdrop_path||e.x.poster_path),
+        yr:(e.x.first_air_date||e.x.release_date||'').slice(0,4),v:e.x.vote_average?Math.round(e.x.vote_average*10)/10:0,tr}}));
+    S.cache.nf={d,k:S.favs.length,items:nfItems};save();
+  }catch(e){nfErr=e.message;nfItems=null}
+  nfBusy=false;render();
+}
+async function ytvLoad(){
+  if(!S.ytKey)return;
+  const d=dayKey(),c=S.cache.yt;
+  if(c&&c.d===d&&c.k===S.topics.length){ytVids=c.items;return}
+  ytvBusy=true;ytvErr='';render();
+  try{
+    const rnd=rng(d+'yt'),tops=[...S.topics].sort(()=>rnd()-.5).slice(0,5),since=new Date(Date.now()-21*864e5).toISOString(),seen=new Set(),out=[];
+    const res=await Promise.all(tops.map(async t=>{
+      const r=await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&order=viewCount&maxResults=3&safeSearch=moderate&publishedAfter='+encodeURIComponent(since)+'&q='+encodeURIComponent(t)+'&key='+encodeURIComponent(S.ytKey));
+      if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(_){}throw new Error('YouTube-Fehler '+r.status+(m?': '+m:''))}
+      return(await r.json()).items||[]}));
+    res.forEach((items,i)=>items.forEach(v=>{const id=v.id&&v.id.videoId;if(!id||seen.has(id))return;seen.add(id);
+      out.push({id,t:dec(v.snippet.title),c:dec(v.snippet.channelTitle||''),topic:tops[i],img:(v.snippet.thumbnails.medium||v.snippet.thumbnails.default||{}).url||'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg'})}));
+    ytVids=out.sort(()=>rnd()-.5).slice(0,9);S.cache.yt={d,k:S.topics.length,items:ytVids};save();
+  }catch(e){ytvErr=e.message;ytVids=null}
+  ytvBusy=false;render();
+}
+function discLoad(){nfLoad();ytvLoad()}
+const vidCard=v=>`<a class="card vid" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener" style="display:block;padding:0;overflow:hidden;text-decoration:none;color:inherit"><img src="${esc(v.img)}" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:var(--card)"><div style="padding:10px 14px 12px"><div class="t" style="font-size:14px;line-height:1.3">${esc(v.t)}</div><div class="s" style="font-size:12px;color:var(--mu);margin-top:3px">${esc(v.c)}${v.topic?' · '+esc(v.topic):''}</div></div></a>`;
+function nfBlock(){
+  let o=`<div class="sec"><h2>Auf Netflix für dich</h2>${nfItems?'<button data-act="nfRefresh">Neu laden</button>':''}</div>`;
+  if(!S.tmdbKey)return o+`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">Für Poster, Trailer und tägliche Vorschläge, die zu deinen Favoriten passen, brauche ich einen kostenlosen TMDB-Schlüssel (themoviedb.org → Konto → Einstellungen → API).</p><button class="btn primary" data-act="settings">Schlüssel eintragen</button></div>`;
+  if(!S.favs.length)return o+`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">Sag mir, was du gern geschaut hast. Tippe unten z. B. „Favoriten: From; Squid Game; Sweet Home“ (mit Semikolon getrennt).</p><button class="btn primary" data-act="prefill" data-v="Favoriten: ">Favoriten eintragen</button></div>`;
+  if(nfBusy&&!nfItems)return o+`<div class="empty">Ich suche passende Titel …</div>`;
+  if(nfErr)return o+`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">${esc(nfErr)}</p><button class="btn primary" data-act="nfRefresh">Nochmal versuchen</button></div>`;
+  if(!nfItems||!nfItems.length)return o+`<div class="empty">Heute habe ich nichts Neues gefunden. Füge mehr Favoriten hinzu.</div>`;
+  return o+nfItems.map(m=>`<div class="card" style="padding:0;overflow:hidden">
+    <div style="position:relative;aspect-ratio:16/9;background:#111">${trailerOpen===m.k&&m.tr?`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(m.tr)}?autoplay=1&rel=0&playsinline=1" title="Trailer" allow="autoplay; encrypted-media; fullscreen" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`
+      :`<img src="${esc(m.img)}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">${m.tr?`<button data-act="nfPlay" data-id="${m.k}" aria-label="Trailer abspielen" style="position:absolute;inset:0;margin:auto;width:56px;height:56px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#fff;font-size:22px;backdrop-filter:blur(4px)">▶</button>`:''}`}</div>
+    <div style="padding:14px"><div class="h" style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><b>${esc(m.t)}</b><span class="s" style="font-size:12px;color:var(--mu);white-space:nowrap">${m.type==='tv'?'Serie':'Film'}${m.yr?' · '+m.yr:''}${m.v?' · ★ '+m.v:''}</span></div>
+    ${m.ov?`<p style="margin:6px 0 10px;color:var(--mu);font-size:14px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">${esc(m.ov)}</p>`:'<div style="height:8px"></div>'}
+    <div class="chips" style="margin:0"><a class="chip sm" href="https://www.netflix.com/search?q=${encodeURIComponent(m.t)}" target="_blank" rel="noopener">Auf Netflix</a><button class="chip sm" data-act="nfWatch" data-id="${m.k}">+ Watchlist</button><button class="chip sm" data-act="nfSeen" data-id="${m.k}">Gesehen</button><button class="chip sm" data-act="nfNo" data-id="${m.k}">Nein</button></div></div></div>`).join('');
+}
+function ytvBlock(){
+  let o=`<div class="sec"><h2>Neu zu deinen Themen</h2>${ytVids?'<button data-act="ytvRefresh">Neu laden</button>':''}</div>`;
+  if(!S.ytKey)return o+`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">Mit einem YouTube-API-Schlüssel (Google Cloud → Anmeldedaten → API-Schlüssel) zeige ich dir täglich neue Videos mit Vorschaubild zu deinen Themen.</p><button class="btn primary" data-act="settings">Schlüssel eintragen</button></div>`;
+  if(ytvBusy&&!ytVids)return o+`<div class="empty">Ich suche Videos …</div>`;
+  if(ytvErr)return o+`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">${esc(ytvErr)}</p><button class="btn primary" data-act="ytvRefresh">Nochmal versuchen</button></div>`;
+  return o+(ytVids&&ytVids.length?ytVids.map(vidCard).join(''):`<div class="empty">Noch nichts gefunden. Füge Themen hinzu.</div>`);
+}
 function viewDisc(){
   if(!recCache)recCache=recs();
   let o=`<div class="top"><div><small>Bewusst statt endlos</small><h1>Entdecken</h1></div></div>`;
-  o+=`<div class="sec"><h2>Serien &amp; Filme für dich</h2><button data-act="recNew">Neu mischen</button></div>`;
+  o+=nfBlock();
+  if(!S.tmdbKey){o+=`<div class="sec"><h2>Serien &amp; Filme für dich</h2><button data-act="recNew">Neu mischen</button></div>`;
   o+=recCache.length?recCache.map(i=>{const m=MEDIA[i];return `<div class="card"><div class="goal"><div class="h"><b>${esc(m.t)}</b><a class="badge" href="${gUrl(m.t)}" target="_blank" rel="noopener">Wo läuft’s?</a></div></div>
     <p style="margin:6px 0 4px;color:var(--mu);font-size:14px">${esc(m.w)}</p><div class="s" style="font-size:12px;color:var(--mu);margin-bottom:10px">${m.k} · ${m.g.join(' · ')}</div>
-    <div class="chips" style="margin:0"><button class="chip sm" data-act="recWatch" data-id="${i}">+ Watchlist</button><button class="chip sm" data-act="recSeen" data-id="${i}">Gesehen</button><button class="chip sm" data-act="recLike" data-id="${i}">❤ Top</button><button class="chip sm" data-act="recNo" data-id="${i}">Nein</button>${S.friends.length?`<button class="chip sm" data-act="recFriend">Mit Freund</button>`:''}</div></div>`}).join(''):`<div class="empty">Keine Vorschläge mehr in meiner Liste. Gib mir Titel, die du magst!<br>Schreib unten z. B. „Serie: Dark“.</div>`;
+    <div class="chips" style="margin:0"><button class="chip sm" data-act="recWatch" data-id="${i}">+ Watchlist</button><button class="chip sm" data-act="recSeen" data-id="${i}">Gesehen</button><button class="chip sm" data-act="recLike" data-id="${i}">❤ Top</button><button class="chip sm" data-act="recNo" data-id="${i}">Nein</button>${S.friends.length?`<button class="chip sm" data-act="recFriend">Mit Freund</button>`:''}</div></div>`}).join(''):`<div class="empty">Keine Vorschläge mehr in meiner Liste. Gib mir Titel, die du magst!<br>Schreib unten z. B. „Serie: Dark“.</div>`}
   o+=`<div class="sec"><h2>Watchlist</h2><button data-act="prefill" data-v="Serie: ">+ Titel</button></div>`;
   o+=S.watch.length?S.watch.map(w=>`<div class="item"><div class="grow t">${esc(w.title)}</div><a class="badge" href="${gUrl(w.title)}" target="_blank" rel="noopener">Suchen</a><button class="badge" data-act="watchSeen" data-id="${w.id}">Gesehen</button><button class="badge" data-act="watchDel" data-id="${w.id}">×</button></div>`).join(''):`<div class="empty">Noch nichts vorgemerkt.</div>`;
   o+=`<div class="sec"><h2>Netflix-Geschmack</h2></div><div class="card"><p style="margin:0 0 10px;color:var(--mu);font-size:14px">Netflix hat keine Schnittstelle für Apps. Du kannst aber deinen Verlauf laden: Netflix im Browser → Profil → Konto → Profil-Einstellungen → <b>Aktivität ansehen</b> → ganz unten <b>Alles herunterladen</b>. Die CSV-Datei wählst du hier aus. Sie bleibt auf deinem Gerät.</p>
@@ -539,6 +639,9 @@ function viewDisc(){
   if(!S.gClient)o+=`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">Verbinde dein Google-Konto (nur Lesen), dann zeige ich dir neue Videos deiner abonnierten Kanäle.</p><button class="btn primary" data-act="settings">Einrichten</button></div>`;
   else if(!ytFeed)o+=`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">${esc(ytErr)||'Tippe, um die neuesten Videos deiner Abos zu laden.'}</p><button class="btn primary" data-act="ytLoad">YouTube verbinden</button></div>`;
   else o+=ytFeed.length?ytFeed.map(v=>`<a class="item" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${v.img?`<img src="${esc(v.img)}" alt="" loading="lazy" style="width:84px;height:48px;border-radius:10px;object-fit:cover;flex:none">`:''}<div class="grow"><div class="t" style="font-size:14px">${esc(v.t)}</div><div class="s">${esc(v.c)}</div></div></a>`).join(''):`<div class="empty">Keine neuen Videos gefunden.</div>`;
+  o+=ytvBlock();
+  o+=`<div class="sec"><h2>Deine Favoriten</h2><button data-act="prefill" data-v="Favoriten: ">+ Favoriten</button></div>`;
+  o+=S.favs.length?`<div class="chips" style="margin:0 0 6px">${S.favs.map((t,i)=>`<button class="chip sm" data-act="delFav" data-id="${i}" title="Entfernen">${esc(t)} ×</button>`).join('')}</div>`:`<div class="empty">Noch keine. Tippe z. B. „Favoriten: From; Squid Game“.</div>`;
   o+=`<div class="sec"><h2>YouTube-Themen</h2><button data-act="prefill" data-v="Thema: ">+ Thema</button></div>`;
   o+=S.topics.map((t,i)=>`<div class="item"><div class="grow t">${esc(t)}</div><a class="badge" href="${ytUrl(t)}" target="_blank" rel="noopener">Suchen</a><a class="badge" href="${ytUrl(t,1)}" target="_blank" rel="noopener">Neueste</a><button class="badge" data-act="delTopic" data-id="${i}">×</button></div>`).join('')||`<div class="empty">Sag z. B. „Thema: Unity Shader“.</div>`;
   o+=`<p style="color:var(--mu);font-size:12px;text-align:center;margin:10px 20px">Die Links öffnen YouTube mit deiner Suche. Ich kann deinen persönlichen Feed nicht sehen.</p>`;
@@ -629,6 +732,14 @@ const ACT={
   plMore:()=>{PL.pool=mkPool(PL.A);const s=PL.A.find(x=>x.k===PL.a);if(s&&!PL.pool.includes(s))PL.pool[0]=s;plPaint()},
   plSend:()=>{const a=PL.A.find(x=>x.k===PL.a),f=find(S.friends,PL.f);shareMsg(msgFor(f,a,PL.d),PL.f).then(ok=>{if(ok){PL.sent=true;toast('Gesendet! Jetzt noch eintragen.')}})},
   recNew:()=>{recCache=null;render()},
+  nfRefresh:()=>{S.cache.nf=null;nfItems=null;trailerOpen='';nfLoad()},
+  ytvRefresh:()=>{S.cache.yt=null;ytVids=null;ytvLoad()},
+  nfPlay:id=>{trailerOpen=id;render()},
+  nfDrop:(id,fn)=>{const m=(nfItems||[]).find(x=>x.k===id);if(!m)return;fn(m);nfItems=nfItems.filter(x=>x!==m);if(S.cache.nf)S.cache.nf.items=nfItems;recCache=null;save();render()},
+  nfWatch:id=>ACT.nfDrop(id,m=>{S.watch.push({id:uid(),title:m.t});toast(m.t+' auf der Watchlist')}),
+  nfSeen:id=>ACT.nfDrop(id,m=>{S.seen.push(m.t)}),
+  nfNo:id=>ACT.nfDrop(id,m=>{S.dislikes.push(m.t)}),
+  delFav:id=>{S.favs.splice(+id,1);S.cache.nf=null;nfItems=null;save();render();nfLoad()},
   recWatch:id=>{const m=MEDIA[+id];S.watch.push({id:uid(),title:m.t});recCache=recCache.filter(x=>x!==+id);save();render();toast(m.t+' auf der Watchlist')},
   recSeen:id=>{S.seen.push(MEDIA[+id].t);recCache=recCache.filter(x=>x!==+id);save();render()},
   recLike:id=>{const t=MEDIA[+id].t;S.seen.push(t);S.likes.push(t);recCache=recCache.filter(x=>x!==+id);save();render();toast('Gemerkt – ich schlage ähnliches vor')},
@@ -644,7 +755,7 @@ const ACT={
   mailLoad:()=>connectMail(),
   ytLoad:()=>connectYT(),
   mailTask:id=>{const m=(mails||[]).find(x=>x.id===id);if(!m)return;S.tasks.push({id:uid(),title:'Antworten: '+m.subj,done:false,due:'',created:Date.now()});save();toast('Aufgabe angelegt')},
-  tab:id=>{if(id==='disc'&&tab!=='disc')recCache=null;tab=id;render();window.scrollTo(0,0)},
+  tab:id=>{if(id==='disc'&&tab!=='disc')recCache=null;tab=id;render();window.scrollTo(0,0);if(id==='disc')discLoad()},
   toggleTask:(id,el)=>{const t=find(S.tasks,id);t.done=!t.done;if(t.done)burst(el);FRESH.add(id);save();render()},
   toggleHabit:(id,el)=>{const h=find(S.habits,id),d=today();if(h.log[d])delete h.log[d];else{h.log[d]=1;burst(el)}FRESH.add(id);save();render()},
   toggleDone:()=>{showDone=!showDone;render()},
@@ -668,10 +779,16 @@ const ACT={
   settings:()=>{
     openSheet('Einstellungen',`<label>Dein Name</label><input class="field" id="f1" value="${esc(S.name)}">
       <label>Google Client-ID (für Gmail, nur Lesen)</label><input class="field" id="f2" placeholder="1234…apps.googleusercontent.com" value="${esc(S.gClient)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label>TMDB-Schlüssel (kostenlos, für Poster &amp; Trailer)</label><input class="field" id="f4" placeholder="API-Schlüssel von themoviedb.org" value="${esc(S.tmdbKey)}" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <label>YouTube-API-Schlüssel (optional, für Vorschaubilder)</label><input class="field" id="f5" placeholder="AIza…" value="${esc(S.ytKey)}" autocapitalize="off" autocorrect="off" spellcheck="false">
       <label>Daten</label><div class="row" style="margin:0"><button class="btn" id="bx">Sichern</button><button class="btn" id="bi">Laden</button><button class="btn danger" id="br">Alles löschen</button></div>
       <input type="file" id="fi" accept="application/json" hidden>
       <p style="color:var(--mu);font-size:13px">Alles wird nur auf diesem Gerät gespeichert. Mit „Sichern“ erhältst du eine Datei als Backup.</p>`,
-      ()=>{S.name=$('#f1').value.trim();const g=$('#f2').value.trim();if(g!==S.gClient){S.gClient=g;mails=null;mailErr=''}});
+      ()=>{S.name=$('#f1').value.trim();const g=$('#f2').value.trim();if(g!==S.gClient){S.gClient=g;mails=null;mailErr=''}
+        const tk=$('#f4').value.trim(),yk=$('#f5').value.trim();let re=false;
+        if(tk!==S.tmdbKey){S.tmdbKey=tk;nfItems=null;S.cache.nf=null;S.cache.ids={};re=true}
+        if(yk!==S.ytKey){S.ytKey=yk;ytVids=null;S.cache.yt=null;re=true}
+        if(re)setTimeout(()=>discLoad(),300)});
     $('#bx').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='life-dashboard-'+today()+'.json';a.click()};
     $('#bi').onclick=()=>$('#fi').click();
     $('#fi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{S=Object.assign(defaults(),JSON.parse(r.result));closeSheet();toast('Daten geladen')}catch(x){toast('Datei ungültig')}};r.readAsText(f)};
