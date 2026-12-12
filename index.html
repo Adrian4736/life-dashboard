@@ -34,7 +34,30 @@ svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .sec h2{margin:0;font-size:13px;font-weight:600;color:var(--mu);letter-spacing:.08em;text-transform:uppercase}
 .sec button{color:var(--ac2);font-size:14px}
 .card{background:var(--s1);border-radius:var(--r);padding:16px;margin-bottom:10px;border:1px solid rgba(255,255,255,.04)}
-#app.anim .card,#app.anim .item{animation:in .35s ease both}
+#app.anim>*{animation:in .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i,0)*45ms)}
+#app .fresh{animation:pop .6s cubic-bezier(.3,1.5,.5,1) both}
+@keyframes pop{0%{opacity:0;transform:scale(.82)}60%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes grow{from{width:0}}
+#app.anim .bar i{animation:grow 1s cubic-bezier(.2,.8,.2,1) .25s both}
+@keyframes navpop{0%{transform:translateY(4px) scale(.8)}55%{transform:translateY(-3px) scale(1.18)}100%{transform:none}}
+.nav button.on svg{animation:navpop .5s cubic-bezier(.3,1.5,.5,1)}
+@keyframes drift{0%{transform:translate(0,0) scale(1)}100%{transform:translate(-6%,5%) scale(1.15)}}
+body::before{content:"";position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(40% 30% at 75% 15%,rgba(124,92,255,.20),transparent 70%),radial-gradient(35% 28% at 15% 70%,rgba(34,211,238,.12),transparent 70%);animation:drift 24s ease-in-out infinite alternate}
+.idea{position:relative;overflow:hidden}
+.idea::before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.07) 50%,transparent 65%);transform:translateX(-120%);animation:shine 6s ease-in-out 1.2s infinite}
+@keyframes shine{0%,60%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.idea.swap{animation:swap .5s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes swap{0%{opacity:0;transform:translateX(26px) rotate(1.5deg)}100%{opacity:1;transform:none}}
+.chk.on svg{animation:tick .4s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tick{0%{transform:scale(0) rotate(-40deg)}100%{transform:none}}
+.rbtn.go{transition:.2s,transform .15s}.rbtn.go:active{transform:scale(.88) rotate(-12deg)}
+.rbtn.mic:not(.on){animation:breathe 4s ease-in-out infinite}
+@keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(124,92,255,0)}50%{box-shadow:0 0 0 6px rgba(124,92,255,.14)}}
+.card,.item,.habit,.btn,.chip,.day{transition:transform .2s cubic-bezier(.3,1.4,.5,1),background .2s,border-color .2s,box-shadow .2s}
+.item:active,.card[data-act]:active{transform:scale(.98)}
+.conf{position:fixed;width:8px;height:8px;border-radius:2px;pointer-events:none;z-index:80}
+#toast{transition:opacity .3s,transform .45s cubic-bezier(.3,1.5,.5,1)}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
 @keyframes in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .hero{background:linear-gradient(135deg,rgba(124,92,255,.28),rgba(34,211,238,.14));border:1px solid rgba(124,92,255,.35)}
 .hero h3{margin:0 0 4px;font-size:18px}
@@ -106,7 +129,8 @@ a.badge,button.badge{text-decoration:none;color:var(--ac2);padding:6px 11px}
 .rbtn.mic.on{background:var(--bad);animation:pulse 1.1s infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(251,113,133,.6)}100%{box-shadow:0 0 0 16px rgba(251,113,133,0)}}
 .nav{display:flex;background:rgba(19,23,38,.94);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.06);border-radius:24px;padding:6px}
-.nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:18px;color:var(--mu);font-size:11px;transition:.25s}
+.nav button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0;border-radius:18px;color:var(--mu);font-size:10px;transition:.25s}
+.chip.sm{padding:7px 13px;font-size:13px}
 .nav button.on{color:var(--tx);background:var(--s2)}
 .nav button.on svg{stroke:var(--ac2)}
 #scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:.25s;z-index:40}
@@ -163,13 +187,14 @@ const IC={
  up:'<line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/>',
  set:'<line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>',
  plus:'<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
+ play:'<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>',
  ok:'<polyline points="20 6 9 17 4 12"/>'
 };
 const svg=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 
 /* ---------- Daten ---------- */
 const KEY='lifedash.v1';
-const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],friends:[],wins:[],gClient:'',mood:{},focus:null,dq:{date:'',ids:[]}});
+const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],friends:[],wins:[],myActs:[],gClient:'',seen:[],likes:[],dislikes:[],watch:[],nfTop:[],nfCount:0,topics:['Unity Spieleentwicklung Tutorial','3D-Druck Tipps','Autodesk Inventor Tutorial','Game Design Analyse','Low Poly Art'],mood:{},focus:null,dq:{date:'',ids:[]}});
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
 let tab='home',noteFilter='',showDone=false;
@@ -183,10 +208,10 @@ const nv=x=>NUMW[x.toLowerCase()]||+x;
 const rx=p=>new RegExp('(?<![\\wäöüß])(?:'+p+')(?![\\wäöüß])','i');
 function parse(raw){
   const t0=today();let s=' '+raw+' ',type='',date='',time='',m;
-  const PRE={ziel:'goal',gewohnheit:'habit',habit:'habit',routine:'habit',notiz:'note',idee:'note',aufgabe:'task',todo:'task','to-do':'task',termin:'event',erinnerung:'task',freund:'friend',freundin:'friend',kontakt:'friend'};
-  if(m=raw.match(/^\s*(ziel|gewohnheit|habit|routine|notiz|idee|aufgabe|todo|to-do|termin|erinnerung|freund|freundin|kontakt)(?![\wäöüß])[\s:,\-]*/i)){type=PRE[m[1].toLowerCase()];s=' '+raw.slice(m[0].length)+' ';}
+  const PRE={ziel:'goal',gewohnheit:'habit',habit:'habit',routine:'habit',notiz:'note',idee:'note',aufgabe:'task',todo:'task','to-do':'task',termin:'event',erinnerung:'task',freund:'friend',freundin:'friend',kontakt:'friend',thema:'topic',serie:'watch',film:'watch',aktivität:'activity',aktivitaet:'activity'};
+  if(m=raw.match(/^\s*(ziel|gewohnheit|habit|routine|notiz|idee|aufgabe|todo|to-do|termin|erinnerung|freund|freundin|kontakt|thema|serie|film|aktivität|aktivitaet)(?![\wäöüß])[\s:,\-]*/i)){type=PRE[m[1].toLowerCase()];s=' '+raw.slice(m[0].length)+' ';}
   else if(m=raw.match(/^\s*erinnere mich (?:daran,?\s*|an |zu )?/i)){type='task';s=' '+raw.slice(m[0].length)+' ';}
-  if(type==='goal'||type==='habit'||type==='note'||type==='friend')return{type,title:cap(s.trim()),date:'',time:''};
+  if(type==='goal'||type==='habit'||type==='note'||type==='friend'||type==='topic'||type==='watch'||type==='activity')return{type,title:cap(s.trim()),date:'',time:''};
   const hasBis=/(?<![\wäöüß])bis(?![\wäöüß])/i.test(raw);
   const cut=mm=>{s=s.replace(mm[0],' ')};
   const PD='(?:(?:am|bis|für|den|zum|ab)\\s+)?';
@@ -237,14 +262,19 @@ function parse(raw){
 /* ---------- Hinzufügen ---------- */
 function addFromText(raw){
   raw=raw.trim();if(!raw)return;
+  const before=allIds();
   const p=parse(raw);let msg,undo,after;
   if(p.type==='friend'){const names=p.title.split(/\s*(?:,|\bund\b)\s*/i).filter(Boolean).map(cap);const os=names.map(n=>({id:uid(),name:n,last:''}));S.friends.push(...os);msg='Freund'+(os.length>1?'e':'')+': '+names.join(', ');undo=()=>S.friends=S.friends.filter(x=>!os.includes(x));tab='home'}
+  else if(p.type==='activity'){const o={k:'c'+uid(),short:p.title,ask:'Hast du {d} Lust auf '+p.title+'?',m:'eigene',plan:1,time:''};S.myActs.push(o);msg='Aktivität: '+p.title;undo=()=>S.myActs=S.myActs.filter(x=>x!==o);tab='home'}
+  else if(p.type==='topic'){S.topics.push(p.title);msg='YouTube-Thema: '+p.title;undo=()=>S.topics.pop();tab='disc'}
+  else if(p.type==='watch'){const o={id:uid(),title:p.title};S.watch.push(o);recCache=null;msg='Watchlist: '+p.title;undo=()=>S.watch=S.watch.filter(x=>x!==o);tab='disc'}
   else if(p.type==='goal'){const o={id:uid(),title:p.title,progress:0};S.goals.push(o);msg='Ziel: '+p.title;undo=()=>S.goals=S.goals.filter(x=>x!==o);tab='goals'}
   else if(p.type==='habit'){const o={id:uid(),title:p.title,log:{}};S.habits.push(o);msg='Gewohnheit: '+p.title;undo=()=>S.habits=S.habits.filter(x=>x!==o);tab='home'}
   else if(p.type==='note'){const o={id:uid(),text:p.title,created:Date.now()};S.notes.unshift(o);msg='Notiz gespeichert';undo=()=>S.notes=S.notes.filter(x=>x!==o);tab='notes'}
   else if(p.type==='task'){const o={id:uid(),title:p.title,done:false,due:p.date,created:Date.now()};S.tasks.push(o);msg='Aufgabe: '+p.title+(p.date?' · '+rel(p.date):'');undo=()=>S.tasks=S.tasks.filter(x=>x!==o);tab='tasks'}
   else{const ask=!p.date;const o={id:uid(),title:p.title,date:p.date||today(),time:p.time};S.events.push(o);
     msg='Termin: '+p.title+' · '+rel(o.date)+(o.time?' '+o.time:'');undo=()=>S.events=S.events.filter(x=>x!==o);tab='cal';if(ask)after=()=>ACT.editEvent(o.id)}
+  allIds().forEach(i=>{if(!before.has(i))FRESH.add(i)});
   save();render();
   if(after){after();toast('Kein Datum erkannt – bitte wählen')}else toast(msg,undo);
 }
@@ -270,29 +300,90 @@ function nextDq(){
 
 /* ---------- Rendering ---------- */
 const evSort=(a,b)=>(a.date+(a.time||'99:99')).localeCompare(b.date+(b.time||'99:99'));
-const evItem=e=>`<div class="item" data-act="editEvent" data-id="${e.id}"><div class="time ${e.time?'':'allday'}">${e.time||'ganztägig'}</div><div class="grow t">${esc(e.title)}</div></div>`;
+const evItem=e=>`<div class="item${fr(e.id)}" data-act="editEvent" data-id="${e.id}"><div class="time ${e.time?'':'allday'}">${e.time||'ganztägig'}</div><div class="grow t">${esc(e.title)}</div></div>`;
 const dueBadge=t=>{if(!t.due)return'';const d=today();const c=t.due<d?'late':t.due<=addDays(d,1)?'soon':'';return`<span class="badge ${c}">${rel(t.due)}</span>`};
-const taskItem=t=>`<div class="item ${t.done?'done':''}"><button class="chk ${t.done?'on':''}" data-act="toggleTask" data-id="${t.id}" aria-label="Erledigt">${svg('ok')}</button><div class="grow t" data-act="editTask" data-id="${t.id}">${esc(t.title)}</div>${dueBadge(t)}</div>`;
+const taskItem=t=>`<div class="item ${t.done?'done':''}${fr(t.id)}"><button class="chk ${t.done?'on':''}" data-act="toggleTask" data-id="${t.id}" aria-label="Erledigt">${svg('ok')}</button><div class="grow t" data-act="editTask" data-id="${t.id}">${esc(t.title)}</div>${dueBadge(t)}</div>`;
 const openTasks=()=>S.tasks.filter(t=>!t.done).sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||a.created-b.created);
 const streak=h=>{let d=today();if(!h.log[d])d=addDays(d,-1);let n=0;while(h.log[d]){n++;d=addDays(d,-1)}return n};
-const goalCard=g=>`<div class="card goal" data-act="editGoal" data-id="${g.id}"><div class="h"><b>${esc(g.title)}</b><em>${g.progress}%</em></div><div class="bar"><i style="width:${g.progress}%"></i></div></div>`;
+const goalCard=g=>`<div class="card goal${fr(g.id)}" data-act="editGoal" data-id="${g.id}"><div class="h"><b>${esc(g.title)}</b><em>${g.progress}%</em></div><div class="bar"><i style="width:${g.progress}%"></i></div></div>`;
 
 /* ---------- Statt scrollen: konkrete Ideen ---------- */
 const GENERIC=['10 Minuten spazieren gehen – Handy bleibt zu Hause','20 Liegestütze oder Kniebeugen machen','Dein Zimmer 10 Minuten aufräumen','Skizziere auf Papier deine nächste Spiel-Idee','Lies 10 Seiten in einem Buch','Koch oder bereite dir etwas Gutes zu essen vor'];
 let ideaI=0;
 const daysAgo=s=>s?Math.round((fromYmd(today())-fromYmd(s))/864e5):null;
+const WARM=[4,5,6,7,8,9,10],COLD=[11,12,1,2,3];
+const ACTS=[
+ {k:'chill',short:'Bei mir zu Hause chillen',ask:'Hast du {d} Lust, bei mir zu Hause zu chillen?',m:'zuhause',plan:1,time:'16:00'},
+ {k:'series',short:'Serien- oder Filmabend',ask:'Wollen wir {d} bei mir einen Serien- oder Filmabend machen?',m:'zuhause',plan:1,time:'19:00'},
+ {k:'gaming',short:'Zocken bei mir',ask:'Wollen wir {d} bei mir zocken?',m:'zuhause',plan:1,time:'18:00'},
+ {k:'board',short:'Brett- oder Kartenspiele',ask:'Wollen wir {d} Brett- oder Kartenspiele spielen?',m:'zuhause',plan:1,time:'18:00'},
+ {k:'cook',short:'Zusammen kochen oder Pizza backen',ask:'Wollen wir {d} zusammen kochen oder Pizza backen?',m:'zuhause',plan:1,time:'17:00'},
+ {k:'unity',short:'Mein Unity-Spiel testen',ask:'Magst du {d} mein Unity-Spiel testen? Ich brauche ehrliches Feedback.',m:'zuhause',plan:1,time:'17:00'},
+ {k:'ice',short:'Eislaufen',ask:'Wollen wir {d} eislaufen gehen?',m:'draußen',plan:1,time:'14:00',s:COLD},
+ {k:'climb',short:'Klettern oder Bouldern',ask:'Hast du {d} Lust, klettern oder bouldern zu gehen?',m:'draußen',plan:1,time:'15:00'},
+ {k:'walk',short:'Spazieren mit Punsch oder Kaffee',ask:'Wollen wir {d} spazieren gehen und was Warmes trinken?',m:'draußen',plan:1,time:'15:00'},
+ {k:'xmas',short:'Weihnachtsmarkt',ask:'Wollen wir {d} auf den Weihnachtsmarkt gehen?',m:'draußen',plan:1,time:'17:00',s:[11,12]},
+ {k:'sled',short:'Rodeln',ask:'Wollen wir {d} rodeln gehen, wenn Schnee liegt?',m:'draußen',plan:1,time:'14:00',s:[12,1,2]},
+ {k:'ball',short:'Basketball oder Fußball',ask:'Wollen wir {d} Basketball oder Fußball spielen?',m:'draußen',plan:1,time:'16:00',s:WARM},
+ {k:'bike',short:'Radtour',ask:'Wollen wir {d} eine Radtour machen?',m:'draußen',plan:1,time:'14:00',s:WARM},
+ {k:'lake',short:'Baggersee oder Freibad',ask:'Wollen wir {d} an den See oder ins Freibad?',m:'draußen',plan:1,time:'13:00',s:[6,7,8]},
+ {k:'hike',short:'Wandern',ask:'Wollen wir {d} wandern gehen?',m:'draußen',plan:1,time:'10:00',s:WARM},
+ {k:'bowl',short:'Bowling oder Minigolf',ask:'Wollen wir {d} bowlen oder Minigolf spielen?',m:'draußen',plan:1,time:'18:00'},
+ {k:'laser',short:'Lasertag oder Escape Room',ask:'Wollen wir {d} Lasertag oder einen Escape Room ausprobieren?',m:'draußen',plan:1,time:'17:00'},
+ {k:'spa',short:'Therme oder Schwimmen',ask:'Wollen wir {d} in die Therme oder schwimmen gehen?',m:'draußen',plan:1,time:'15:00'},
+ {k:'cinema',short:'Kino',ask:'Wollen wir {d} ins Kino gehen?',m:'draußen',plan:1,time:'19:00'},
+ {k:'arcade',short:'Arcade oder Gaming-Café',ask:'Wollen wir {d} in eine Arcade oder ein Gaming-Café?',m:'draußen',plan:1,time:'16:00'},
+ {k:'food',short:'Essen gehen (Döner, Burger, Pizza)',ask:'Wollen wir {d} was essen gehen?',m:'essen',plan:1,time:'18:00'},
+ {k:'cafe',short:'Café oder Eis',ask:'Wollen wir {d} auf einen Kaffee oder ein Eis gehen?',m:'essen',plan:1,time:'15:00'},
+ {k:'bubble',short:'Bubble Tea holen',ask:'Wollen wir {d} Bubble Tea holen?',m:'essen',plan:1,time:'16:00'},
+ {k:'brunch',short:'Gemeinsam frühstücken',ask:'Wollen wir {d} zusammen frühstücken?',m:'essen',plan:1,time:'10:00'},
+ {k:'discord',short:'Online zocken',ask:'Wollen wir {d} online zusammen zocken?',m:'online',plan:1,time:'20:00'},
+ {k:'party',short:'Serie gleichzeitig schauen (per Call)',ask:'Wollen wir {d} gleichzeitig eine Serie schauen und dabei telefonieren?',m:'online',plan:1,time:'20:00'},
+ {k:'learn',short:'Gemeinsam lernen (Call oder bei mir)',ask:'Sollen wir {d} zusammen für die Schule lernen? Per Call oder bei mir.',m:'online',plan:1,time:'16:00'},
+ {k:'write',short:'Kurz schreiben',ask:'Wie läuft’s bei dir? Was gibt’s Neues?',m:'online'},
+ {k:'call',short:'Kurz telefonieren',ask:'Hast du kurz Zeit zum Telefonieren?',m:'online'},
+ {k:'voice',short:'Sprachnachricht schicken',ask:'Ich wollte mich mal wieder melden – wie geht’s dir?',m:'online'}
+];
+const actsNow=()=>{const m=new Date().getMonth()+1;return ACTS.filter(a=>!a.s||a.s.includes(m)).concat(S.myActs)};
+const mkPool=A=>{const mine=A.filter(a=>a.m==='eigene'),std=A.filter(a=>a.m!=='eigene');return [...shuffle(mine.slice()).slice(0,3),...shuffle(std.slice())].slice(0,8)};
+function actSheet(a,after){
+  const isNew=!a;a=a||{k:'c'+uid(),short:'',ask:'',m:'eigene',plan:1,time:''};
+  openSheet(isNew?'Neue Aktivität':'Aktivität',`<label>Name</label><input class="field" id="f1" placeholder="z. B. Skaten gehen" value="${esc(a.short)}"><label>Nachricht an Freunde (optional)</label><input class="field" id="f2" placeholder="Hast du {d} Lust auf …?" value="${esc(a.ask)}"><p style="color:var(--mu);font-size:12px;margin:6px 2px 0">{d} wird zu „am Samstag“, „morgen“ usw.</p><label>Uhrzeit (optional)</label><input class="field" id="f3" type="time" value="${a.time||''}">`,
+    ()=>{const n=$('#f1').value.trim();if(!n){toast('Gib der Aktivität einen Namen');return false}
+      a.short=cap(n);a.ask=$('#f2').value.trim()||('Hast du {d} Lust auf '+n+'?');a.time=$('#f3').value;if(isNew)S.myActs.push(a);if(after)setTimeout(()=>after(a),80)},
+    isNew?null:()=>{S.myActs=S.myActs.filter(x=>x!==a)});
+}
+const hash=s=>[...s].reduce((a,c)=>a+c.charCodeAt(0),0);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const nextDow=dow=>addDays(today(),(dow-new Date().getDay()+7)%7);
+function dayWord(date){const t=today();return date===t?'heute':date===addDays(t,1)?'morgen':'am '+DAYS_L[fromYmd(date).getDay()]}
+const msgFor=(f,a,date)=>`Hey ${f.name}! `+a.ask.replace('{d}',dayWord(date));
+async function shareMsg(text,fid){
+  try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);toast('Nachricht kopiert – füg sie in deinen Chat ein')}}
+  catch(e){return false}
+  const f=find(S.friends,fid);if(f){f.last=today();win()}save();return true;
+}
 function ideas(){
-  const t=today(),l=[];
+  const t=today(),l=[],dow=new Date().getDay();
+  if([0,4,5,6].includes(dow)){
+    const we=dow===0?[t]:dow===6?[t,addDays(t,1)]:[nextDow(6),nextDow(0)];
+    if(!S.events.some(e=>we.includes(e.date)&&/(mit |hangout|treffen|party|geburtstag|kino|besuch)/i.test(e.title)))
+      l.push({text:'Dein Wochenende ist noch leer',sub:'Lad selbst jemanden ein – das fühlt sich besser an, als allein am Handy zu hängen.',kind:'weekend'});
+  }
   S.events.filter(e=>e.date>=t&&e.date<=addDays(t,7)&&/(?<![\wäöüß])(test|tests|testtermin|schularbeit|prüfung|klausur|abgabe|präsentation)(?![\wäöüß])/i.test(e.title)).sort(evSort).forEach(e=>{
     const n=Math.round((fromYmd(e.date)-fromYmd(t))/864e5);
     l.push({text:'15 Minuten lernen für „'+e.title+'“',sub:n===0?'Das ist heute!':n===1?'Morgen ist es so weit':'In '+n+' Tagen',kind:'timer'})});
   openTasks().filter(x=>x.due&&x.due<=addDays(t,1)).slice(0,2).forEach(x=>l.push({text:'10 Minuten an „'+x.title+'“ arbeiten',sub:'Fällig: '+rel(x.due),kind:'timer'}));
   const fr=S.friends.slice().sort((a,b)=>(a.last||'0').localeCompare(b.last||'0'));
-  fr.filter(f=>daysAgo(f.last)===null||daysAgo(f.last)>=7).forEach(f=>{const d=daysAgo(f.last);
-    l.push({text:'Schreib '+f.name+' kurz an',sub:d===null?'Noch kein Kontakt in der App notiert – frag, ob ihr was macht':'Letzter Kontakt vor '+d+' Tagen',kind:'friend',ref:f.id})});
-  if(!S.friends.length)l.push({text:'Wen hast du länger nicht gesehen?',sub:'Trag Freunde ein, dann erinnere ich dich ans Anschreiben und an Hangouts.',kind:'addfriend'});
-  else if(!l.some(x=>x.kind==='friend'))l.push({text:'Plan selbst einen Hangout mit '+fr[0].name,sub:'Nicht warten, bis dich andere einladen',kind:'friend',ref:fr[0].id});
+  const A=actsNow(),day=Math.floor(Date.now()/864e5);
+  const pick=f=>A[(hash(f.id)+day+ideaI)%A.length];
+  const due=fr.filter(f=>daysAgo(f.last)===null||daysAgo(f.last)>=7);
+  (due.length?due:fr.slice(0,1)).forEach(f=>{const a=pick(f),d=daysAgo(f.last);
+    l.push({text:a.m==='online'?a.short+': '+f.name:f.name+' fragen: '+a.short+'?',sub:d===null?'Noch kein Kontakt notiert':'Letzter Kontakt vor '+d+' Tagen',kind:'friend',ref:f.id,act:a.k})});
+  if(!S.friends.length)l.push({text:'Wen hast du länger nicht gesehen?',sub:'Trag Freunde ein, dann schlage ich dir Aktivitäten vor und erinnere dich ans Anschreiben.',kind:'addfriend'});
   S.habits.filter(h=>!h.log[t]).forEach(h=>l.push({text:h.title+' – heute noch erledigen',sub:'Gewohnheit',kind:'habit',ref:h.id}));
+  if(S.watch.length)l.push({text:'Schau heute: '+S.watch[0].title,sub:'Auf deiner Watchlist – bewusst schauen statt endlos scrollen.',kind:'watch'});
+  else l.push({text:'Such dir eine Serie oder einen Film aus',sub:'Im Tab „Entdecken“ warten Vorschläge.',kind:'watch'});
   S.goals.filter(g=>g.progress<100).slice(0,2).forEach(g=>l.push({text:'10 Minuten an „'+g.title+'“ arbeiten',sub:'Ziel · '+g.progress+'%',kind:'timer'}));
   GENERIC.forEach(x=>l.push({text:x,sub:'Offline-Idee',kind:'timer'}));
   return l;
@@ -300,15 +391,19 @@ function ideas(){
 const win=()=>{S.wins.push(today());S.wins=S.wins.slice(-300);save()};
 function ideaCard(){
   const L=ideas(),i=L[ideaI%L.length],t=today(),wk=S.wins.filter(d=>d>addDays(t,-7)).length;
-  const main=i.kind==='friend'?`<button class="btn" data-act="hangout" data-id="${i.ref}">Hangout planen</button><button class="btn primary" data-act="friendDone" data-id="${i.ref}">Geschrieben ✓</button>`
+  const main=i.kind==='friend'?`<button class="btn" data-act="hangout" data-id="${i.ref}" data-v="${i.act}">Planen</button><button class="btn primary" data-act="sendIdea" data-id="${i.ref}" data-v="${i.act}">Nachricht senden</button>`
+    :i.kind==='weekend'?`<button class="btn primary" data-act="hangout" data-id="">Plan machen</button>`
+    :i.kind==='watch'?`<button class="btn primary" data-act="tab" data-id="disc">Entdecken</button>`
     :i.kind==='addfriend'?`<button class="btn primary" data-act="prefill" data-v="Freund: ">Freund eintragen</button>`
     :i.kind==='habit'?`<button class="btn primary" data-act="habitIdea" data-id="${i.ref}">Erledigt ✓</button>`
     :`<button class="btn primary" data-act="doIdea">Mach ich</button>`;
-  return `<div class="sec"><h2>Statt TikTok</h2>${wk?`<span class="badge">🔥 ${wk}× diese Woche</span>`:''}</div><div class="card idea"><h3>${esc(i.text)}</h3><p>${esc(i.sub)}</p><div class="row wrap"><button class="btn ghost" data-act="nextIdea">Andere Idee</button>${main}</div></div>`;
+  const sw=swapIdea;swapIdea=false;
+  return `<div class="sec"><h2>Statt TikTok</h2>${wk?`<span class="badge">🔥 ${wk}× diese Woche</span>`:''}</div><div class="card idea${sw?' swap':''}"><h3>${esc(i.text)}</h3><p>${esc(i.sub)}</p><div class="row wrap"><button class="btn ghost" data-act="nextIdea">Andere Idee</button>${main}</div></div>`;
 }
+const actSec=()=>`<div class="sec"><h2>Meine Aktivitäten</h2></div><div class="habits">`+S.myActs.map(a=>`<button class="habit" data-act="editAct" data-id="${a.k}"><b>${esc(a.short)}</b><span>${a.time?a.time+' Uhr':'eigene Idee'}</span></button>`).join('')+`<button class="habit add" data-act="addAct" aria-label="Aktivität hinzufügen">${svg('plus')}</button></div><p style="color:var(--mu);font-size:12px;margin:8px 4px 0">Eigene Ideen tauchen im Hangout-Planer und bei den Vorschlägen auf.</p>`;
 const friendsSec=()=>{
   return `<div class="sec"><h2>Freunde</h2></div><div class="habits">`+S.friends.map(f=>{const d=daysAgo(f.last);
-    return `<button class="habit" data-act="editFriend" data-id="${f.id}"><b>${esc(f.name)}</b><span>${d===null?'noch nie notiert':d===0?'heute geschrieben':'vor '+d+' Tagen'}</span></button>`}).join('')+
+    return `<button class="habit${fr(f.id)}" data-act="editFriend" data-id="${f.id}"><b>${esc(f.name)}</b><span>${d===null?'noch nie notiert':d===0?'heute geschrieben':'vor '+d+' Tagen'}</span></button>`}).join('')+
     `<button class="habit add" data-act="prefill" data-v="Freund: " aria-label="Freund hinzufügen">${svg('plus')}</button></div>`;
 };
 const mailSec=()=>{
@@ -330,13 +425,13 @@ function viewHome(){
   o+=ideaCard();
   const ev=S.events.filter(e=>e.date===t||e.date===addDays(t,1)).sort(evSort);
   o+=`<div class="sec"><h2>Termine</h2><button data-act="tab" data-id="cal">Alle</button></div>`;
-  o+=ev.length?ev.map(e=>(e.date!==t&&!ev.some(x=>x.date===t&&0)?'':'')+`<div class="item" data-act="editEvent" data-id="${e.id}"><div class="time ${e.time?'':'allday'}">${e.time||'ganztägig'}</div><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${rel(e.date)}</div></div></div>`).join(''):`<div class="empty">Heute und morgen ist nichts geplant.<br>Sag z. B. „Test Mathe am Freitag um 8 Uhr“.</div>`;
+  o+=ev.length?ev.map(e=>`<div class="item${fr(e.id)}" data-act="editEvent" data-id="${e.id}"><div class="time ${e.time?'':'allday'}">${e.time||'ganztägig'}</div><div class="grow"><div class="t">${esc(e.title)}</div><div class="s">${rel(e.date)}</div></div></div>`).join(''):`<div class="empty">Heute und morgen ist nichts geplant.<br>Sag z. B. „Test Mathe am Freitag um 8 Uhr“.</div>`;
   const tk=openTasks().filter(x=>!x.due||x.due<=addDays(t,2)).slice(0,5);
   o+=`<div class="sec"><h2>Aufgaben</h2><button data-act="tab" data-id="tasks">Alle</button></div>`;
   o+=tk.length?tk.map(taskItem).join(''):`<div class="empty">Keine dringenden Aufgaben. Gut gemacht!</div>`;
   o+=mailSec();
-  o+=`<div class="sec"><h2>Gewohnheiten</h2></div><div class="habits">`+S.habits.map(hb=>{const on=!!hb.log[t],st=streak(hb);return`<button class="habit ${on?'on':''}" data-act="toggleHabit" data-id="${hb.id}"><b>${esc(hb.title)}</b><span>${on?'✓ erledigt':'offen'}${st?' · 🔥'+st:''}</span></button>`}).join('')+`<button class="habit add" data-act="prefill" data-v="Gewohnheit: " aria-label="Gewohnheit hinzufügen">${svg('plus')}</button></div>`;
-  o+=friendsSec();
+  o+=`<div class="sec"><h2>Gewohnheiten</h2></div><div class="habits">`+S.habits.map(hb=>{const on=!!hb.log[t],st=streak(hb);return`<button class="habit ${on?'on':''}${fr(hb.id)}" data-act="toggleHabit" data-id="${hb.id}"><b>${esc(hb.title)}</b><span>${on?'✓ erledigt':'offen'}${st?' · 🔥'+st:''}</span></button>`}).join('')+`<button class="habit add" data-act="prefill" data-v="Gewohnheit: " aria-label="Gewohnheit hinzufügen">${svg('plus')}</button></div>`;
+  o+=friendsSec()+actSec();
   if(S.goals.length)o+=`<div class="sec"><h2>Ziele</h2><button data-act="tab" data-id="goals">Alle</button></div>`+S.goals.slice(0,3).map(goalCard).join('');
   return o;
 }
@@ -366,16 +461,109 @@ function viewNotes(){
   let o=`<div class="top"><div><small>Hobbys &amp; Ideen</small><h1>Notizen</h1></div><button class="icon-btn" data-act="prefill" data-v="Notiz: " aria-label="Neue Notiz">${svg('plus')}</button></div>`;
   if(tags.length)o+=`<div class="chips"><button class="chip ${noteFilter?'':'on'}" data-act="filter" data-v="">Alle</button>${tags.map(g=>`<button class="chip ${noteFilter===g?'on':''}" data-act="filter" data-v="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;
   const l=S.notes.filter(n=>!noteFilter||n.text.includes(noteFilter));
-  o+=l.length?l.map(n=>`<div class="card note" data-act="editNote" data-id="${n.id}">${esc(n.text).replace(/#[\wäöüß-]+/g,m=>`<span class="tag">${m}</span>`)}</div>`).join(''):`<div class="empty">Keine Notizen.<br>Sag „Idee: …“ oder nutze #Hashtags für Hobbys.</div>`;
+  o+=l.length?l.map(n=>`<div class="card note${fr(n.id)}" data-act="editNote" data-id="${n.id}">${esc(n.text).replace(/#[\wäöüß-]+/g,m=>`<span class="tag">${m}</span>`)}</div>`).join(''):`<div class="empty">Keine Notizen.<br>Sag „Idee: …“ oder nutze #Hashtags für Hobbys.</div>`;
   return o;
 }
-const TABS=[['home','Heute','home',viewHome],['cal','Termine','cal',viewCal],['tasks','Aufgaben','task',viewTasks],['goals','Ziele','goal',viewGoals],['notes','Notizen','note',viewNotes]];
-let lastTab='';
+/* ---------- Entdecken: Serien, Filme, YouTube ---------- */
+const MEDIA=[
+ {t:'Stranger Things',k:'Serie',g:['Sci-Fi','Mystery'],w:'Kleinstadt, Monster, Achtziger-Vibes'},
+ {t:'Arcane',k:'Serie',g:['Animation','Fantasy','Gaming'],w:'Die League-of-Legends-Welt als starke Animationsserie'},
+ {t:'Dark',k:'Serie',g:['Sci-Fi','Mystery','Thriller'],w:'Deutsche Zeitreise-Serie, bei der man mitdenken muss'},
+ {t:'Black Mirror',k:'Serie',g:['Sci-Fi','Tech'],w:'Technik-Dystopien, jede Folge eigenständig'},
+ {t:'Severance',k:'Serie',g:['Sci-Fi','Thriller','Mystery'],w:'Arbeit und Privatleben im Kopf getrennt – düster und clever'},
+ {t:'Squid Game',k:'Serie',g:['Thriller','Drama'],w:'Tödliche Kinderspiele, extrem spannend'},
+ {t:'The Last of Us',k:'Serie',g:['Drama','Abenteuer','Gaming'],w:'Endzeit-Drama nach dem Videospiel'},
+ {t:'Cyberpunk: Edgerunners',k:'Serie',g:['Anime','Sci-Fi','Gaming'],w:'Neon-Anime in Night City, kurz und wuchtig'},
+ {t:'Silicon Valley',k:'Serie',g:['Comedy','Tech'],w:'Start-up-Satire mit Programmier-Humor'},
+ {t:'Brooklyn Nine-Nine',k:'Serie',g:['Comedy','Krimi'],w:'Lockere Polizei-Comedy, perfekt zum Abschalten'},
+ {t:'Community',k:'Serie',g:['Comedy'],w:'Chaotische Lerngruppe am College'},
+ {t:'The Office',k:'Serie',g:['Comedy'],w:'Büro-Alltag als Mockumentary'},
+ {t:'Rick and Morty',k:'Serie',g:['Comedy','Sci-Fi','Animation'],w:'Verrückte Wissenschaft und schwarzer Humor'},
+ {t:'Attack on Titan',k:'Serie',g:['Anime','Fantasy','Drama'],w:'Riesen, Mauern, riesige Wendungen'},
+ {t:'Death Note',k:'Serie',g:['Anime','Thriller','Mystery'],w:'Katz-und-Maus-Spiel mit einem Todesnotizbuch'},
+ {t:'Fullmetal Alchemist: Brotherhood',k:'Serie',g:['Anime','Abenteuer','Fantasy'],w:'Gilt als einer der besten Animes überhaupt'},
+ {t:'Mr. Robot',k:'Serie',g:['Thriller','Tech','Drama'],w:'Hacker-Thriller, realistisch erzählt'},
+ {t:'Peaky Blinders',k:'Serie',g:['Drama','Krimi'],w:'Gangster-Familie im Birmingham der 1920er'},
+ {t:'Haus des Geldes',k:'Serie',g:['Krimi','Thriller'],w:'Der große Bankraub, Folge für Folge'},
+ {t:'Breaking Bad',k:'Serie',g:['Drama','Krimi','Thriller'],w:'Chemielehrer wird zum Drogenboss'},
+ {t:'The Boys',k:'Serie',g:['Comedy','Thriller'],w:'Superhelden – nur leider keine guten'},
+ {t:'Chernobyl',k:'Serie',g:['Drama','Doku'],w:'Die Katastrophe, dicht und beklemmend erzählt'},
+ {t:'Our Planet',k:'Serie',g:['Doku'],w:'Natur-Doku mit unglaublichen Bildern'},
+ {t:'Formula 1: Drive to Survive',k:'Serie',g:['Doku','Sport'],w:'Hinter den Kulissen der Formel 1'},
+ {t:'High Score',k:'Serie',g:['Doku','Gaming'],w:'Die Geschichte der Videospiele'},
+ {t:'Free Solo',k:'Film',g:['Doku','Sport'],w:'Klettern ohne Seil an der Felswand'},
+ {t:'The Social Network',k:'Film',g:['Drama','Tech'],w:'Wie Facebook entstanden ist'},
+ {t:'Interstellar',k:'Film',g:['Sci-Fi','Drama'],w:'Weltraum-Epos über Zeit und Familie'},
+ {t:'Inception',k:'Film',g:['Sci-Fi','Thriller'],w:'Träume in Träumen, mitreißend'},
+ {t:'Spider-Man: Into the Spider-Verse',k:'Film',g:['Animation','Abenteuer','Comedy'],w:'Visuell eine Wucht'},
+ {t:'Everything Everywhere All at Once',k:'Film',g:['Sci-Fi','Comedy','Drama'],w:'Multiversum-Chaos mit Herz'},
+ {t:'Ready Player One',k:'Film',g:['Sci-Fi','Gaming','Abenteuer'],w:'Eine Jagd durch eine virtuelle Spielwelt'},
+ {t:'The Imitation Game',k:'Film',g:['Drama','Tech'],w:'Wie Alan Turing den Enigma-Code knackte'},
+ {t:'Knives Out',k:'Film',g:['Krimi','Comedy'],w:'Moderner Whodunit mit viel Witz'}
+];
+const norm=s=>s.toLowerCase().replace(/[^a-z0-9äöüß]+/g,' ').trim();
+let recCache=null;
+function recs(){
+  const gs={},add=(t,w)=>{const m=MEDIA.find(x=>norm(x.t)===norm(t));if(m)m.g.forEach(g=>gs[g]=(gs[g]||0)+w)};
+  S.seen.forEach(t=>add(t,1));S.likes.forEach(t=>add(t,2));S.dislikes.forEach(t=>add(t,-2));
+  return MEDIA.map((m,i)=>({i,sc:m.g.reduce((a,g)=>a+(gs[g]||0),0)+Math.random()*1.5}))
+    .filter(x=>{const t=MEDIA[x.i].t;return !S.seen.includes(t)&&!S.dislikes.includes(t)&&!S.watch.some(w=>norm(w.title)===norm(t))})
+    .sort((a,b)=>b.sc-a.sc).slice(0,5).map(x=>x.i);
+}
+const gUrl=t=>'https://www.google.com/search?q='+encodeURIComponent(t+' streamen Österreich');
+const ytUrl=(t,n)=>'https://www.youtube.com/results?search_query='+encodeURIComponent(t)+(n?'&sp=CAI%253D':'');
+function importNetflix(txt){
+  const cnt={},full=[];
+  txt.split(/\r?\n/).slice(1).forEach(l=>{if(!l.trim())return;const m=l.match(/^"(.*)","[^"]*"$/)||l.match(/^(.*),[^,]*$/);
+    const t=(m?m[1]:l).replace(/""/g,'"').trim();full.push(t);const s=t.split(':')[0].trim();if(s)cnt[s]=(cnt[s]||0)+1});
+  const names=Object.keys(cnt);if(!names.length){toast('Keine Titel gefunden – ist es die richtige CSV-Datei?');return}
+  S.nfTop=names.sort((a,b)=>cnt[b]-cnt[a]).slice(0,8).map(t=>({t,n:cnt[t]}));
+  let hit=0;MEDIA.forEach(m=>{if((names.some(n=>norm(n)===norm(m.t))||full.some(f=>norm(f)===norm(m.t)||norm(f).startsWith(norm(m.t)+' ')))&&!S.seen.includes(m.t)){S.seen.push(m.t);hit++}});
+  S.nfCount=names.length;save();recCache=null;render();
+  toast(names.length+' Titel importiert, '+hit+' davon kenne ich und blende sie aus');
+}
+document.addEventListener('change',e=>{if(e.target.id!=='nfIn')return;const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>importNetflix(String(r.result));r.readAsText(f)});
+function viewDisc(){
+  if(!recCache)recCache=recs();
+  let o=`<div class="top"><div><small>Bewusst statt endlos</small><h1>Entdecken</h1></div></div>`;
+  o+=`<div class="sec"><h2>Serien &amp; Filme für dich</h2><button data-act="recNew">Neu mischen</button></div>`;
+  o+=recCache.length?recCache.map(i=>{const m=MEDIA[i];return `<div class="card"><div class="goal"><div class="h"><b>${esc(m.t)}</b><a class="badge" href="${gUrl(m.t)}" target="_blank" rel="noopener">Wo läuft’s?</a></div></div>
+    <p style="margin:6px 0 4px;color:var(--mu);font-size:14px">${esc(m.w)}</p><div class="s" style="font-size:12px;color:var(--mu);margin-bottom:10px">${m.k} · ${m.g.join(' · ')}</div>
+    <div class="chips" style="margin:0"><button class="chip sm" data-act="recWatch" data-id="${i}">+ Watchlist</button><button class="chip sm" data-act="recSeen" data-id="${i}">Gesehen</button><button class="chip sm" data-act="recLike" data-id="${i}">❤ Top</button><button class="chip sm" data-act="recNo" data-id="${i}">Nein</button>${S.friends.length?`<button class="chip sm" data-act="recFriend">Mit Freund</button>`:''}</div></div>`}).join(''):`<div class="empty">Keine Vorschläge mehr in meiner Liste. Gib mir Titel, die du magst!<br>Schreib unten z. B. „Serie: Dark“.</div>`;
+  o+=`<div class="sec"><h2>Watchlist</h2><button data-act="prefill" data-v="Serie: ">+ Titel</button></div>`;
+  o+=S.watch.length?S.watch.map(w=>`<div class="item"><div class="grow t">${esc(w.title)}</div><a class="badge" href="${gUrl(w.title)}" target="_blank" rel="noopener">Suchen</a><button class="badge" data-act="watchSeen" data-id="${w.id}">Gesehen</button><button class="badge" data-act="watchDel" data-id="${w.id}">×</button></div>`).join(''):`<div class="empty">Noch nichts vorgemerkt.</div>`;
+  o+=`<div class="sec"><h2>Netflix-Geschmack</h2></div><div class="card"><p style="margin:0 0 10px;color:var(--mu);font-size:14px">Netflix hat keine Schnittstelle für Apps. Du kannst aber deinen Verlauf laden: Netflix im Browser → Profil → Konto → Profil-Einstellungen → <b>Aktivität ansehen</b> → ganz unten <b>Alles herunterladen</b>. Die CSV-Datei wählst du hier aus. Sie bleibt auf deinem Gerät.</p>
+    <label class="btn primary" for="nfIn" style="display:inline-block">Verlauf importieren</label><input type="file" id="nfIn" accept=".csv,text/csv,text/plain" hidden>
+    ${S.nfTop&&S.nfTop.length?`<p style="margin:14px 0 6px;font-size:13px;color:var(--mu)">Deine meistgeschauten Titel (${S.nfCount} insgesamt)</p>`+S.nfTop.map(x=>`<div class="s" style="font-size:14px;color:var(--tx)">${esc(x.t)} <span style="color:var(--mu)">· ${x.n}×</span></div>`).join(''):''}</div>`;
+  o+=`<div class="sec"><h2>Neu von deinen Abos</h2>${ytFeed?'<button data-act="ytLoad">Aktualisieren</button>':''}</div>`;
+  if(!S.gClient)o+=`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">Verbinde dein Google-Konto (nur Lesen), dann zeige ich dir neue Videos deiner abonnierten Kanäle.</p><button class="btn primary" data-act="settings">Einrichten</button></div>`;
+  else if(!ytFeed)o+=`<div class="card"><p style="margin:0 0 12px;color:var(--mu);font-size:14px">${esc(ytErr)||'Tippe, um die neuesten Videos deiner Abos zu laden.'}</p><button class="btn primary" data-act="ytLoad">YouTube verbinden</button></div>`;
+  else o+=ytFeed.length?ytFeed.map(v=>`<a class="item" href="https://www.youtube.com/watch?v=${encodeURIComponent(v.id)}" target="_blank" rel="noopener" style="text-decoration:none;color:inherit">${v.img?`<img src="${esc(v.img)}" alt="" loading="lazy" style="width:84px;height:48px;border-radius:10px;object-fit:cover;flex:none">`:''}<div class="grow"><div class="t" style="font-size:14px">${esc(v.t)}</div><div class="s">${esc(v.c)}</div></div></a>`).join(''):`<div class="empty">Keine neuen Videos gefunden.</div>`;
+  o+=`<div class="sec"><h2>YouTube-Themen</h2><button data-act="prefill" data-v="Thema: ">+ Thema</button></div>`;
+  o+=S.topics.map((t,i)=>`<div class="item"><div class="grow t">${esc(t)}</div><a class="badge" href="${ytUrl(t)}" target="_blank" rel="noopener">Suchen</a><a class="badge" href="${ytUrl(t,1)}" target="_blank" rel="noopener">Neueste</a><button class="badge" data-act="delTopic" data-id="${i}">×</button></div>`).join('')||`<div class="empty">Sag z. B. „Thema: Unity Shader“.</div>`;
+  o+=`<p style="color:var(--mu);font-size:12px;text-align:center;margin:10px 20px">Die Links öffnen YouTube mit deiner Suche. Ich kann deinen persönlichen Feed nicht sehen.</p>`;
+  return o;
+}
+const TABS=[['home','Heute','home',viewHome],['cal','Termine','cal',viewCal],['tasks','Aufgaben','task',viewTasks],['goals','Ziele','goal',viewGoals],['notes','Notizen','note',viewNotes],['disc','Entdecken','play',viewDisc]];
+let lastTab='',swapIdea=false;
+const FRESH=new Set(),fr=id=>FRESH.has(id)?' fresh':'';
+const allIds=()=>new Set([...S.events,...S.tasks,...S.goals,...S.notes,...S.friends,...S.habits].map(x=>x.id));
+function burst(el){
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const r=el&&el.getBoundingClientRect?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+  const cx=r.left+r.width/2,cy=r.top+r.height/2,cols=['#7c5cff','#22d3ee','#34d399','#fbbf24','#fb7185'];
+  for(let i=0;i<18;i++){const d=document.createElement('i');d.className='conf';d.style.cssText=`left:${cx}px;top:${cy}px;background:${cols[i%5]}`;document.body.appendChild(d);
+    const a=Math.random()*Math.PI*2,v=50+Math.random()*90;
+    d.animate([{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*v}px,${Math.sin(a)*v+50}px) rotate(${Math.random()*600}deg) scale(.4)`,opacity:0}],{duration:750+Math.random()*350,easing:'cubic-bezier(.2,.8,.3,1)'}).onfinish=()=>d.remove()}
+}
 function render(){
   const y=window.scrollY;
-  $('#app').classList.toggle('anim',lastTab!==tab);lastTab=tab;
-  $('#app').innerHTML=TABS.find(x=>x[0]===tab)[3]();
-  $('#nav').innerHTML=TABS.map(x=>`<button class="${x[0]===tab?'on':''}" data-act="tab" data-id="${x[0]}">${svg(x[2])}<span>${x[1]}</span></button>`).join('');
+  const changed=lastTab!==tab;lastTab=tab;
+  const app=$('#app');app.classList.toggle('anim',changed);
+  app.innerHTML=TABS.find(x=>x[0]===tab)[3]();
+  [...app.children].forEach((c,i)=>c.style.setProperty('--i',Math.min(i,14)));
+  if(changed)$('#nav').innerHTML=TABS.map(x=>`<button class="${x[0]===tab?'on':''}" data-act="tab" data-id="${x[0]}">${svg(x[2])}<span>${x[1]}</span></button>`).join('');
+  setTimeout(()=>FRESH.clear(),700);
   window.scrollTo(0,y);
 }
 
@@ -383,7 +571,7 @@ function render(){
 function openSheet(title,body,onSave,onDelete,label='Speichern'){
   $('#sheet').innerHTML=`<div class="grab"></div><h3>${title}</h3>${body}<div class="row">${onDelete?'<button class="btn danger" id="shDel">Löschen</button>':''}<button class="btn primary" id="shSave">${label}</button></div>`;
   $('#scrim').classList.add('on');$('#sheet').classList.add('on');
-  $('#shSave').onclick=()=>{onSave();closeSheet()};
+  $('#shSave').onclick=()=>{if(onSave()===false)return;closeSheet()};
   if(onDelete)$('#shDel').onclick=()=>{onDelete();closeSheet()};
 }
 let tmr=null;
@@ -398,34 +586,67 @@ function toast(msg,undo){
 
 /* ---------- Aktionen ---------- */
 const find=(a,id)=>a.find(x=>x.id===id);
-function planHangout(id){
-  const f=find(S.friends,id);if(!f)return;
-  let diff=(6-new Date().getDay()+7)%7;if(diff<2)diff+=7;
-  const date=addDays(today(),diff);
-  S.events.push({id:uid(),title:'Hangout mit '+f.name,date,time:'15:00'});
-  S.tasks.push({id:uid(),title:'Frag '+f.name+', ob Samstag passt',done:false,due:today(),created:Date.now()});
-  win();save();render();toast('Hangout am '+rel(date)+' eingetragen – jetzt '+f.name+' fragen!');
+let PL=null;
+function planSheet(fid,ak){
+  if(!S.friends.length){toast('Trag erst einen Freund ein');const i=$('#inp');i.value='Freund: ';i.focus();return}
+  const A=actsNow().filter(a=>a.plan),pool=mkPool(A);
+  const sel=ak&&A.find(a=>a.k===ak);if(sel&&!pool.includes(sel))pool[0]=sel;
+  const ds=[...new Set([today(),addDays(today(),1),nextDow(5),nextDow(6),nextDow(0)])].sort();
+  PL={f:fid||S.friends[0].id,a:sel?sel.k:'',d:ds.includes(nextDow(6))?nextDow(6):ds[0],pool,ds,A,sent:false};
+  openSheet('Hangout planen','<div id="pl"></div>',()=>{
+    const a=PL.A.find(x=>x.k===PL.a),f=find(S.friends,PL.f);
+    if(!a){toast('Such dir erst eine Aktivität aus');return false}
+    S.events.push({id:uid(),title:a.short+' mit '+f.name,date:PL.d,time:a.time||''});
+    if(!PL.sent)S.tasks.push({id:uid(),title:'Schreib '+f.name+': '+a.short+'?',done:false,due:today(),created:Date.now()});
+    win();burst();toast('Eingetragen: '+a.short+' mit '+f.name+' · '+rel(PL.d));
+  },null,'In Kalender eintragen');
+  plPaint();
+}
+function plPaint(){
+  const P=PL,f=find(S.friends,P.f),a=P.A.find(x=>x.k===P.a);
+  $('#pl').innerHTML=`<label>Mit wem</label><div class="chips">${S.friends.map(x=>`<button class="chip ${x.id===P.f?'on':''}" data-act="plF" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>
+  <label>Was</label><div class="chips">${P.pool.map(x=>`<button class="chip ${x.k===P.a?'on':''}" data-act="plA" data-id="${x.k}">${esc(x.short)}</button>`).join('')}<button class="chip" data-act="plMore">🔄 Mehr Ideen</button><button class="chip" data-act="plNew">＋ Eigene</button></div>
+  <label>Wann</label><div class="chips">${P.ds.map(d=>`<button class="chip ${d===P.d?'on':''}" data-act="plD" data-id="${d}">${esc(rel(d))}</button>`).join('')}</div>
+  ${a?`<label>Nachricht an ${esc(f.name)}</label><div class="card" style="margin:0 0 10px;padding:12px;font-size:14px">${esc(msgFor(f,a,P.d))}</div><button class="btn" data-act="plSend">Nachricht senden</button>`:''}`;
 }
 function focusSheet(text){
   let left=600;const fmt=n=>pad(Math.floor(n/60))+':'+pad(n%60);
-  openSheet('Los geht’s',`<p style="font-size:18px;margin:0 0 4px">${esc(text)}</p><p style="color:var(--mu);margin:0 0 14px;font-size:14px">Handy weglegen. 10 Minuten, nur das.</p><div id="cd" style="font-size:52px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:var(--ac2)">10:00</div>`,()=>{win();toast('Stark! Das war besser als scrollen. 💪')},null,'Geschafft ✓');
+  openSheet('Los geht’s',`<p style="font-size:18px;margin:0 0 4px">${esc(text)}</p><p style="color:var(--mu);margin:0 0 14px;font-size:14px">Handy weglegen. 10 Minuten, nur das.</p><div id="cd" style="font-size:52px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums;color:var(--ac2)">10:00</div>`,()=>{win();burst();toast('Stark! Das war besser als scrollen. 💪')},null,'Geschafft ✓');
   tmr=setInterval(()=>{left--;const c=$('#cd');if(c)c.textContent=fmt(Math.max(left,0));if(left<=0){clearInterval(tmr);if(navigator.vibrate)navigator.vibrate([200,100,200])}},1000);
 }
 const ACT={
-  nextIdea:()=>{ideaI++;render()},
+  nextIdea:()=>{ideaI++;swapIdea=true;render()},
   doIdea:()=>{const L=ideas(),i=L[ideaI%L.length];focusSheet(i.text)},
-  habitIdea:id=>{const h=find(S.habits,id);h.log[today()]=1;win();render();toast('Erledigt: '+h.title)},
-  friendDone:id=>{const f=find(S.friends,id);f.last=today();win();render();toast('Super, '+f.name+' ist wieder auf dem Radar.')},
-  hangout:id=>planHangout(id),
+  habitIdea:(id,el)=>{const h=find(S.habits,id);h.log[today()]=1;burst(el);FRESH.add(id);win();render();toast('Erledigt: '+h.title)},
+  sendIdea:(id,el)=>{const f=find(S.friends,id),a=ACTS.find(x=>x.k===el.dataset.v);if(!f||!a)return;const rc=el.getBoundingClientRect();shareMsg(msgFor(f,a,nextDow(6)),id).then(ok=>{if(ok){burst({getBoundingClientRect:()=>rc});render();toast('Nachricht an '+f.name+' gesendet – stark!')}})},
+  hangout:(id,el)=>planSheet(id||'',el&&el.dataset.v),
+  plF:id=>{PL.f=id;plPaint()},
+  plA:id=>{PL.a=id;plPaint()},
+  plD:id=>{PL.d=id;plPaint()},
+  addAct:()=>actSheet(),
+  editAct:id=>actSheet(S.myActs.find(x=>x.k===id)),
+  plNew:()=>{const fid=PL&&PL.f;actSheet(null,a=>planSheet(fid,a.k))},
+  plMore:()=>{PL.pool=mkPool(PL.A);const s=PL.A.find(x=>x.k===PL.a);if(s&&!PL.pool.includes(s))PL.pool[0]=s;plPaint()},
+  plSend:()=>{const a=PL.A.find(x=>x.k===PL.a),f=find(S.friends,PL.f);shareMsg(msgFor(f,a,PL.d),PL.f).then(ok=>{if(ok){PL.sent=true;toast('Gesendet! Jetzt noch eintragen.')}})},
+  recNew:()=>{recCache=null;render()},
+  recWatch:id=>{const m=MEDIA[+id];S.watch.push({id:uid(),title:m.t});recCache=recCache.filter(x=>x!==+id);save();render();toast(m.t+' auf der Watchlist')},
+  recSeen:id=>{S.seen.push(MEDIA[+id].t);recCache=recCache.filter(x=>x!==+id);save();render()},
+  recLike:id=>{const t=MEDIA[+id].t;S.seen.push(t);S.likes.push(t);recCache=recCache.filter(x=>x!==+id);save();render();toast('Gemerkt – ich schlage ähnliches vor')},
+  recNo:id=>{S.dislikes.push(MEDIA[+id].t);recCache=recCache.filter(x=>x!==+id);save();render()},
+  recFriend:()=>planSheet('','series'),
+  watchSeen:id=>{const w=find(S.watch,id);S.watch=S.watch.filter(x=>x!==w);const m=MEDIA.find(x=>norm(x.t)===norm(w.title));if(m&&!S.seen.includes(m.t))S.seen.push(m.t);save();render()},
+  watchDel:id=>{S.watch=S.watch.filter(x=>x.id!==id);save();render()},
+  delTopic:id=>{S.topics.splice(+id,1);save();render()},
   editFriend:id=>{const f=find(S.friends,id),d=daysAgo(f.last);
     openSheet(esc(f.name),`<p style="color:var(--mu);margin:0 0 14px">${d===null?'Noch kein Kontakt notiert.':d===0?'Heute geschrieben.':'Letzter Kontakt vor '+d+' Tagen.'}</p><button class="btn" id="hg">Hangout planen</button>`,
       ()=>{f.last=today();win()},()=>{S.friends=S.friends.filter(x=>x!==f)},'Habe geschrieben ✓');
-    $('#hg').onclick=()=>{closeSheet();planHangout(id)}},
+    $('#hg').onclick=()=>{closeSheet();planSheet(id)}},
   mailLoad:()=>connectMail(),
+  ytLoad:()=>connectYT(),
   mailTask:id=>{const m=(mails||[]).find(x=>x.id===id);if(!m)return;S.tasks.push({id:uid(),title:'Antworten: '+m.subj,done:false,due:'',created:Date.now()});save();toast('Aufgabe angelegt')},
-  tab:id=>{tab=id;render();window.scrollTo(0,0)},
-  toggleTask:id=>{const t=find(S.tasks,id);t.done=!t.done;save();render()},
-  toggleHabit:id=>{const h=find(S.habits,id),d=today();if(h.log[d])delete h.log[d];else h.log[d]=1;save();render()},
+  tab:id=>{if(id==='disc'&&tab!=='disc')recCache=null;tab=id;render();window.scrollTo(0,0)},
+  toggleTask:(id,el)=>{const t=find(S.tasks,id);t.done=!t.done;if(t.done)burst(el);FRESH.add(id);save();render()},
+  toggleHabit:(id,el)=>{const h=find(S.habits,id),d=today();if(h.log[d])delete h.log[d];else{h.log[d]=1;burst(el)}FRESH.add(id);save();render()},
   toggleDone:()=>{showDone=!showDone;render()},
   clearDone:()=>{S.tasks=S.tasks.filter(t=>!t.done);save();render()},
   filter:(id,el)=>{noteFilter=el.dataset.v;render()},
@@ -482,6 +703,32 @@ async function fetchMail(){
       return{id:x.id,from:g('From').replace(/<.*>/,'').replace(/"/g,'').trim()||g('From'),subj:g('Subject')||'(kein Betreff)'}})));
     mailErr='';
   }catch(e){mails=null;mailErr=e.message}
+  render();
+}
+
+/* ---------- YouTube-Abos (nur Lesen) ---------- */
+let ytTok=null,ytFeed=null,ytErr='';
+async function connectYT(){
+  if(!S.gClient){toast('Erst die Client-ID eintragen');return ACT.settings()}
+  if(ytTok)return fetchYT();
+  try{await loadGis()}catch(e){ytErr=e.message;return render()}
+  google.accounts.oauth2.initTokenClient({client_id:S.gClient,scope:'https://www.googleapis.com/auth/youtube.readonly',
+    callback:r=>{if(r.error){ytErr='Anmeldung fehlgeschlagen: '+r.error;render();return}ytTok=r.access_token;fetchYT()},
+    error_callback:()=>{ytErr='Anmeldung abgebrochen';render()}}).requestAccessToken();
+}
+async function fetchYT(){
+  const h={Authorization:'Bearer '+ytTok},api='https://www.googleapis.com/youtube/v3/';
+  const j=async u=>{const r=await fetch(api+u,{headers:h});if(r.status===401){ytTok=null;throw new Error('Sitzung abgelaufen – bitte erneut tippen')}
+    if(!r.ok){let m='';try{m=(await r.json()).error.message}catch(e){}throw new Error('YouTube-Fehler '+r.status+(m?': '+m:''))}return r.json()};
+  try{
+    const subs=await j('subscriptions?part=snippet&mine=true&maxResults=50&order=relevance');
+    const ids=(subs.items||[]).map(x=>x.snippet.resourceId.channelId).slice(0,15);
+    const lists=await Promise.all(ids.map(id=>j('playlistItems?part=snippet&maxResults=2&playlistId=UU'+id.slice(2)).catch(()=>({items:[]}))));
+    ytFeed=lists.flatMap(l=>l.items||[]).map(v=>({id:v.snippet.resourceId.videoId,t:v.snippet.title,c:v.snippet.videoOwnerChannelTitle||v.snippet.channelTitle||'',d:v.snippet.publishedAt||'',
+      img:((v.snippet.thumbnails&&(v.snippet.thumbnails.medium||v.snippet.thumbnails.default))||{}).url||''}))
+      .filter(v=>v.id&&v.t!=='Private video'&&v.t!=='Deleted video').sort((a,b)=>b.d.localeCompare(a.d)).slice(0,8);
+    ytErr='';
+  }catch(e){ytFeed=null;ytErr=e.message}
   render();
 }
 
