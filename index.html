@@ -210,7 +210,7 @@ const defaults=()=>({name:'',events:[],tasks:[],goals:[],habits:[],notes:[],frie
 let S=(()=>{try{return Object.assign(defaults(),JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){return defaults()}})();
 /* ---------- Cloud-Sync (Firebase: Google-Anmeldung + Firestore) ---------- */
 // Die Firebase-Konfiguration ist öffentlich (kein Geheimnis). Geschützt sind die Daten durch Anmeldung + Firestore-Regeln.
-const FIREBASE_CONFIG=null;
+const FIREBASE_CONFIG={apiKey:"AIzaSyCQ4OABFHIvhR0kugjc3jgEDxo-zJFiqd8",authDomain:"life-dashboard-e65b5.firebaseapp.com",projectId:"life-dashboard-e65b5",storageBucket:"life-dashboard-e65b5.firebasestorage.app",messagingSenderId:"273117421021",appId:"1:273117421021:web:a18570db0a63b33658aa34"};
 const CLOUD={user:null,db:null,auth:null,unsub:null,last:0,status:'',t:0,applying:false};
 const save=()=>{if(!CLOUD.applying)S._ts=Date.now();localStorage.setItem(KEY,JSON.stringify(S));if(!CLOUD.applying)cloudPush()};
 const loadScript=u=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=()=>no(new Error('Firebase nicht erreichbar (Internet?)'));document.head.appendChild(s)});
@@ -221,8 +221,9 @@ async function cloudInit(){
     firebase.initializeApp(FIREBASE_CONFIG);CLOUD.auth=firebase.auth();CLOUD.db=firebase.firestore();
     CLOUD.auth.onAuthStateChanged(u=>{
       CLOUD.user=u;
-      if(u){cloudListen();toast('Cloud-Sync aktiv')}
+      if(u)cloudListen();
       else{if(CLOUD.unsub)CLOUD.unsub();CLOUD.unsub=null}
+      render();
     });
   }catch(e){CLOUD.status=e.message}
 }
@@ -231,10 +232,33 @@ function cloudListen(){
   CLOUD.unsub=CLOUD.db.collection('users').doc(CLOUD.user.uid).onSnapshot(snap=>{
     if(snap.metadata.hasPendingWrites)return;
     const d=snap.exists?snap.data():null,mine=S._ts||0;
+    // Erstes Verbinden dieses Geräts: nichts überschreiben, sondern zusammenführen
+    if(localStorage.getItem(KEY+'.linked')!==CLOUD.user.uid){
+      try{localStorage.setItem(KEY+'.prelink',localStorage.getItem(KEY)||'')}catch(_){}
+      let merged=S;
+      if(d){try{merged=mergeState(JSON.parse(d.data),S)}catch(_){}}
+      CLOUD.applying=true;
+      try{const cache=S.cache;S=Object.assign(defaults(),merged);S.cache=cache||{};S._ts=Date.now();localStorage.setItem(KEY,JSON.stringify(S));recCache=null;render()}
+      finally{CLOUD.applying=false}
+      localStorage.setItem(KEY+'.linked',CLOUD.user.uid);
+      cloudPush(true);toast(d?'Mit der Cloud zusammengeführt':'Deine Daten sind jetzt in der Cloud');return;
+    }
     if(!d){cloudPush(true);return}
     if(d.ts===CLOUD.last)return;
     if(d.ts>mine)cloudApply(d);else if(d.ts<mine)cloudPush(true);
   },e=>{CLOUD.status='Sync-Fehler: '+e.message});
+}
+// Führt zwei Stände zusammen: Listen werden vereinigt (nach id bzw. k), leere Werte aus der Cloud werden vom Gerät aufgefüllt.
+function mergeState(r,l){
+  const o=Object.assign(defaults(),r),key=x=>x&&typeof x==='object'?(x.id??x.k??JSON.stringify(x)):x;
+  for(const k of Object.keys(l)){
+    if(k==='cache'||k==='_ts')continue;
+    const a=o[k],b=l[k];
+    if(Array.isArray(b)){const A=Array.isArray(a)?a.slice():[],seen=new Set(A.map(key));b.forEach(x=>{if(!seen.has(key(x))){A.push(x);seen.add(key(x))}});o[k]=A}
+    else if(b&&typeof b==='object'&&!Array.isArray(b)){o[k]=Object.assign({},b,a&&typeof a==='object'?a:{})}
+    else if((a===undefined||a===null||a==='')&&b!==undefined)o[k]=b;
+  }
+  return o;
 }
 function cloudApply(d){
   try{localStorage.setItem(KEY+'.backup',localStorage.getItem(KEY)||'')}catch(_){}
@@ -259,7 +283,13 @@ async function cloudSignIn(){
   if(!CLOUD.auth){toast(FIREBASE_CONFIG?'Firebase lädt noch …':'Sync ist noch nicht eingerichtet');return}
   const p=new firebase.auth.GoogleAuthProvider();
   try{await CLOUD.auth.signInWithPopup(p)}
-  catch(e){if(/popup|cancelled/.test(e.code||'')&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')CLOUD.auth.signInWithRedirect(p);else if(e.code!=='auth/popup-closed-by-user')toast(e.message)}
+  catch(e){
+    const c=e.code||'';
+    if(c==='auth/popup-closed-by-user'||c==='auth/cancelled-popup-request')return;
+    if(c==='auth/popup-blocked'){toast('Der Browser hat das Anmeldefenster blockiert. Erlaube Pop-ups für diese Seite und tippe nochmal.');return}
+    if(c==='auth/unauthorized-domain'){toast('Diese Adresse ist in Firebase nicht freigegeben.');return}
+    toast('Anmeldung fehlgeschlagen: '+(e.message||c));
+  }
 }
 addEventListener('online',()=>{if(CLOUD.user)cloudPush(true)});
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&CLOUD.user)cloudPush(true)});
@@ -483,6 +513,7 @@ function viewHome(){
   const t=today(),d=new Date(),h=d.getHours();
   const hello=(h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend')+(S.name?', '+esc(S.name):'');
   let o=`<div class="top"><div><small>${DAYS_L[d.getDay()]}, ${d.getDate()}. ${MON_L[d.getMonth()]}</small><h1>${hello}</h1></div><button class="icon-btn" data-act="settings" aria-label="Einstellungen">${svg('set')}</button></div>`;
+  if(FIREBASE_CONFIG&&CLOUD.auth&&!CLOUD.user)o+=`<div class="card dq"><h3>Alle Geräte synchronisieren</h3><p>Melde dich einmal mit Google an. Dann sind Handy und Laptop immer auf dem gleichen Stand. Deine Einträge auf diesem Gerät bleiben erhalten.</p><div class="row"><button class="btn primary" data-act="cloudIn">Mit Google anmelden</button></div></div>`;
   curDq=nextDq();
   if(curDq){const q=curDq;o+=`<div class="card hero"><h3>${esc(q.q)}</h3><p>${esc(q.hint||'Hilft mir, dein Dashboard auf dich zuzuschneiden.')}</p>`+
     (q.chips?`<div class="chips">${q.chips.map(c=>`<button class="chip" data-act="dqAnswer" data-v="${c}">${c}</button>`).join('')}</div>`:
@@ -845,6 +876,7 @@ const ACT={
   plA:id=>{PL.a=id;plPaint()},
   plD:id=>{PL.d=id;plPaint()},
   addAct:()=>actSheet(),
+  cloudIn:()=>cloudSignIn(),
   spin:k=>spinSheet(k),
   wPlan:k=>{closeSheet();planSheet(null,k)},
   wTask:k=>{const a=actsNow().find(x=>x.k===k);if(!a)return;S.tasks.push({id:uid(),title:a.short,done:false,due:today(),created:Date.now()});closeSheet();toast('Für heute eingetragen: '+a.short)},
