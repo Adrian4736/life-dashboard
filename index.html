@@ -566,7 +566,8 @@ const ACTS=[
  {k:'voice',short:'Sprachnachricht schicken',ask:'Ich wollte mich mal wieder melden – wie geht’s dir?',m:'online'}
 ];
 const SOLO_RX=/(üben|übung|gitarre|klavier|keyboard|instrument|schreiben|zeichn|malen|meditier|lern|lesen|buch|musik|beat|melod|fl studio|serum|gym|joggen|laufen|serie|film|anime|youtube|video|zock|spiel|pc|schach|koch|back|aufräum|tagebuch|nap|dusch|dehn|yoga|unity|claude|projekt|programm|code|hören|podcast|blender|3d)/i;
-const actCat=a=>a.cat||(/(mit |zusammen|freund|treffen|besuch|bei jemand)/i.test(a.short)?'friends':SOLO_RX.test(a.short)?'solo':'friends');
+// Ältere eigene Aktivitäten stammen alle aus dem Hangout-Planer, gehören also zu „Mit Freunden“
+const actCat=a=>a.cat||'friends';
 const inSeason=a=>{const m=new Date().getMonth()+1;return !a.s||a.s.includes(m)};
 const actsNow=()=>ACTS.filter(a=>inSeason(a)&&!S.hiddenActs.includes(a.k)).concat(S.myActs.filter(a=>actCat(a)==='friends'));
 const soloNow=()=>SOLO.filter(a=>inSeason(a)&&!S.hiddenActs.includes(a.k)).concat(S.myActs.filter(a=>actCat(a)==='solo'));
@@ -1011,7 +1012,8 @@ async function ytvLoad(force){
   const subs=S.subs.length&&(force||!YT.subs||YT.subs.d!==d);
   if(!stale.length&&!subs)return;
   ytBusy=true;ytErr='';render();
-  const jobs=stale.slice(0,force?4:6).map(t=>()=>ytTopic(t));if(subs)jobs.unshift(()=>ytSubsLoad());
+  const cached=S.topics.filter(t=>YT.topics[t]&&YT.topics[t].items.length).length;
+  const jobs=stale.slice(0,force?4:cached<8?10:6).map(t=>()=>ytTopic(t));if(subs)jobs.unshift(()=>ytSubsLoad());
   await pAll(jobs.map(f=>async()=>{try{await f()}catch(e){ytErr=ytErr||e.message}}),3);
   ytBusy=false;render();
 }
