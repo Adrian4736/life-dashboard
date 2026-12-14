@@ -340,11 +340,25 @@ async function cloudInit(){
     });
   }catch(e){CLOUD.status=e.message}
 }
+// .base = Cloud-Stand, den dieses Gerät zuletzt gesehen hat. Ohne das konnte ein veralteter/leerer Stand die Cloud überschreiben.
+const setBase=ts=>{try{localStorage.setItem(KEY+'.base',String(ts))}catch(_){}};
+const content=s=>['events','tasks','notes','friends','habits','goals'].reduce((n,k)=>n+((s&&s[k])||[]).length,0);
+function cloudMerge(d){
+  let r;try{r=JSON.parse(d.data)}catch(_){return}
+  try{localStorage.setItem(KEY+'.backup',localStorage.getItem(KEY)||'')}catch(_){}
+  CLOUD.applying=true;
+  try{const cache=S.cache;S=Object.assign(defaults(),mergeState(r,S));S.cache=cache||{};S._ts=Date.now();localStorage.setItem(KEY,JSON.stringify(S));recCache=null;render()}
+  finally{CLOUD.applying=false}
+  setBase(d.ts);cloudPush(true);
+}
 function cloudListen(){
   if(CLOUD.unsub)CLOUD.unsub();
+  CLOUD.ready=false;
   CLOUD.unsub=CLOUD.db.collection('users').doc(CLOUD.user.uid).onSnapshot(snap=>{
     if(snap.metadata.hasPendingWrites)return;
     const d=snap.exists?snap.data():null,mine=S._ts||0;
+    if(!snap.exists&&snap.metadata.fromCache)return;// ohne Server-Antwort nichts anfassen
+    const first=!CLOUD.ready;CLOUD.ready=true;
     // Erstes Verbinden dieses Geräts: nichts überschreiben, sondern zusammenführen
     if(localStorage.getItem(KEY+'.linked')!==CLOUD.user.uid){
       try{localStorage.setItem(KEY+'.prelink',localStorage.getItem(KEY)||'')}catch(_){}
@@ -354,11 +368,17 @@ function cloudListen(){
       try{const cache=S.cache;S=Object.assign(defaults(),merged);S.cache=cache||{};S._ts=Date.now();localStorage.setItem(KEY,JSON.stringify(S));recCache=null;render()}
       finally{CLOUD.applying=false}
       localStorage.setItem(KEY+'.linked',CLOUD.user.uid);
+      if(d)setBase(d.ts);
       cloudPush(true);toast(d?'Mit der Cloud zusammengeführt':'Deine Daten sind jetzt in der Cloud');return;
     }
     if(!d){cloudPush(true);return}
     if(d.ts===CLOUD.last)return;
-    if(d.ts>mine)cloudApply(d);else if(d.ts<mine)cloudPush(true);
+    const base=+localStorage.getItem(KEY+'.base')||0;
+    let r;try{r=JSON.parse(d.data)}catch(_){return}
+    if(content(r)===0&&content(S)>2)cloudPush(true);      // Cloud wurde geleert: Gerätestand zurückschreiben
+    else if(d.ts===base){if(mine>d.ts)cloudPush(true)}     // nur hier geändert
+    else if(mine===base||(!first&&d.ts>mine))cloudApply(d);// nur woanders geändert
+    else cloudMerge(d);                                    // beides oder unbekannt: zusammenführen
   },e=>{CLOUD.status='Sync-Fehler: '+e.message});
 }
 // Führt zwei Stände zusammen: Listen werden vereinigt (nach id bzw. k), leere Werte aus der Cloud werden vom Gerät aufgefüllt.
@@ -378,17 +398,17 @@ function cloudApply(d){
   let r;try{r=JSON.parse(d.data)}catch(_){return}
   CLOUD.applying=true;
   try{
-    const cache=S.cache;S=Object.assign(defaults(),r);S.cache=cache||{};S._ts=d.ts;CLOUD.last=d.ts;
+    const cache=S.cache;S=Object.assign(defaults(),r);S.cache=cache||{};S._ts=d.ts;CLOUD.last=d.ts;setBase(d.ts);
     localStorage.setItem(KEY,JSON.stringify(S));
     recCache=null;render();
   }finally{CLOUD.applying=false}
 }
 function cloudPush(now){
-  if(!CLOUD.user||!CLOUD.db)return;
+  if(!CLOUD.user||!CLOUD.db||!CLOUD.ready)return;// erst nach dem ersten Cloud-Stand schreiben
   clearTimeout(CLOUD.t);
   CLOUD.t=setTimeout(async()=>{
     const ts=S._ts||Date.now();S._ts=ts;CLOUD.last=ts;
-    try{await CLOUD.db.collection('users').doc(CLOUD.user.uid).set({data:JSON.stringify({...S,cache:undefined}),ts});CLOUD.status=''}
+    try{await CLOUD.db.collection('users').doc(CLOUD.user.uid).set({data:JSON.stringify({...S,cache:undefined}),ts});setBase(ts);CLOUD.status=''}
     catch(e){CLOUD.status='Sync-Fehler: '+e.message}
   },now?0:1200);
 }
