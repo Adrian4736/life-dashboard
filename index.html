@@ -824,7 +824,7 @@ async function waterEnable(){
     localStorage.setItem(WTK,'1');render();toast('Trink-Erinnerung ist an 💧');waterShow();
   }catch(e){toast('Hat nicht geklappt: '+e.message)}
 }
-async function waterShow(){try{(await navigator.serviceWorker.ready).showNotification('💧 Trink-Erinnerung',{body:'So sieht deine Erinnerung aus.',icon:'icon-192.png',tag:'water'})}catch(_){}}
+async function waterShow(){try{(await navigator.serviceWorker.ready).showNotification('💧 Trink-Erinnerung',{body:'So sieht deine Erinnerung aus.',icon:'icon-192.png',badge:'badge-96.png',tag:'water'})}catch(_){}}
 async function waterDisable(){
   localStorage.removeItem(WTK);render();
   try{const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(sub){if(CLOUD.user)await pushSubs(l=>l.filter(x=>x.endpoint!==sub.endpoint));await sub.unsubscribe()}}catch(_){}
