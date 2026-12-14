@@ -203,6 +203,32 @@ a.chip{text-decoration:none;color:inherit;display:inline-block}
 .rhint{color:var(--mu);font-size:13px;margin:12px 0 8px}
 #rp{width:100%;margin-top:6px}
 .nav button span{white-space:nowrap}
+.nav{padding:5px}.nav button{font-size:9.5px;letter-spacing:-.01em}
+/* Geld */
+.mnav{display:flex;align-items:center;justify-content:space-between;background:var(--s1);border:1px solid rgba(255,255,255,.04);border-radius:16px;padding:4px;margin:0 0 10px}
+.mnav b{font-size:16px}.mnav button{width:48px;height:42px;border-radius:12px;font-size:26px;line-height:1;color:var(--ac2)}.mnav button:disabled{opacity:.2;cursor:default}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{background:var(--s1);border-radius:16px;padding:12px 10px;border:1px solid rgba(255,255,255,.04);min-width:0}
+.tile small{display:block;color:var(--mu);font-size:12px;margin-bottom:2px}.tile b{font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tile b.pos{color:var(--ok)}.tile b.neg{color:var(--bad)}
+.mcmp{color:var(--mu);font-size:13px;margin:10px 4px 0}
+.mbars{display:flex;align-items:stretch;gap:8px;height:180px;padding:12px 10px 8px}
+.mb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;border-radius:10px}
+.mb .bw{flex:1;width:100%;min-height:0;display:flex;align-items:flex-end;justify-content:center}
+.mb i{display:block;width:100%;max-width:36px;background:var(--ac2);opacity:.32;border-radius:4px 4px 0 0;transition:opacity .2s}
+.mb.on i{opacity:1}.mb:active i{opacity:.7}
+.mv{font-size:11px;font-weight:600;min-height:15px;white-space:nowrap;font-variant-numeric:tabular-nums}.ml{font-size:11px;color:var(--mu)}.mb.on .ml{color:var(--tx);font-weight:600}
+.cats{padding:6px}
+.cat{display:block;width:100%;text-align:left;padding:8px 8px 9px;border-radius:12px}.cat.on{background:var(--s2)}
+.cat .h{display:flex;justify-content:space-between;gap:10px;font-size:14px}.cat .h b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.cb{height:6px;background:var(--s2);border-radius:4px;margin:7px 0 3px;overflow:hidden}.cat.on .cb{background:var(--s3)}
+.cb i{display:block;height:100%;background:var(--ac2);border-radius:4px}.cat small{color:var(--mu);font-size:11px}
+.item.tx{width:100%;text-align:left}.ce{font-size:20px;width:26px;text-align:center;flex:none}
+.amt{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:15px;font-weight:600}.amt.pos{color:var(--ok)}
+.dh{color:var(--mu);font-size:12px;margin:14px 6px 6px;text-transform:uppercase;letter-spacing:.06em}
+.steps ol{margin:0;padding-left:20px}.steps li{margin:0 0 8px;font-size:14px}
+#sheet label.chk{display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--tx);margin-top:16px}
+#sheet label.chk input{width:20px;height:20px;accent-color:var(--ac)}
 </style>
 </head>
 <body>
@@ -249,7 +275,8 @@ const IC={
  play:'<circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8"/>',
  dice:'<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.3"/><circle cx="15.5" cy="15.5" r="1.3"/><circle cx="15.5" cy="8.5" r="1.3"/><circle cx="8.5" cy="15.5" r="1.3"/><circle cx="12" cy="12" r="1.3"/>',
  rec:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/>',
- ok:'<polyline points="20 6 9 17 4 12"/>'
+ ok:'<polyline points="20 6 9 17 4 12"/>',
+ eur:'<path d="M18.5 6.5A7.5 7.5 0 1 0 18.5 17.5"/><line x1="3.5" y1="10" x2="13" y2="10"/><line x1="3.5" y1="14" x2="13" y2="14"/>'
 };
 const svg=n=>`<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 
@@ -270,7 +297,7 @@ async function cloudInit(){
     firebase.initializeApp(FIREBASE_CONFIG);CLOUD.auth=firebase.auth();CLOUD.db=firebase.firestore();
     CLOUD.auth.onAuthStateChanged(u=>{
       CLOUD.user=u;
-      if(u){cloudListen();setTimeout(()=>audioSyncPending(),4000)}
+      if(u){cloudListen();setTimeout(()=>audioSyncPending(),4000);setTimeout(()=>moneySync(),2500)}
       else{if(CLOUD.unsub)CLOUD.unsub();CLOUD.unsub=null}
       render();
     });
@@ -1072,7 +1099,205 @@ function viewDisc(){
   o+=S.favs.length?`<div class="chips" style="margin:0 0 6px">${S.favs.map((t,i)=>`<button class="chip sm" data-act="delFav" data-id="${i}" title="Entfernen">${esc(t)} ×</button>`).join('')}</div><p class="foot" style="text-align:left;margin:4px">Danach richte ich die Vorschläge aus. Schon gesehen, wird nie vorgeschlagen.</p>`:`<div class="empty">Noch keine. Tippe z. B. „Favoriten: From; Squid Game“.</div>`;
   return o;
 }
-const TABS=[['home','Heute','home',viewHome],['cal','Termine','cal',viewCal],['tasks','Aufgaben','task',viewTasks],['acts','Aktivität','dice',viewActs],['notes','Notizen','note',viewNotes],['disc','Entdecken','play',viewDisc]];
+/* ---------- Geld: ELBA-CSV-Import, Kategorien, Monatsübersicht ---------- */
+// Umsätze liegen nicht in S (würde den Sync-Datensatz aufblähen), sondern in eigenem Speicher + eigenem Firestore-Dokument.
+const MK='lifedash.money';
+const mEmpty=()=>({tx:[],rules:{},del:[],clear:0});
+let M=(()=>{try{return Object.assign(mEmpty(),JSON.parse(localStorage.getItem(MK)||'{}'))}catch(e){return mEmpty()}})();
+let mMon='',mCat='',mAll=false;
+const mStore=()=>{try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){toast('Speicher voll – lösch ältere Umsätze')}};
+const mSave=()=>{mStore();moneySync(true)};
+const eur=(c,sign)=>(sign&&c>0?'+':'')+(c/100).toLocaleString('de-AT',{style:'currency',currency:'EUR'});
+const eur0=c=>Math.round(c/100).toLocaleString('de-AT')+' €';
+const h32=(s,seed)=>{let h=seed>>>0;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return(h>>>0).toString(36)};
+
+// CSV lesen: Trennzeichen erkennen, Anführungszeichen beachten
+function csvRows(txt){
+  const lines=txt.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());
+  const sep=[';','\t',','].map(c=>[c,lines.slice(0,15).reduce((n,l)=>n+l.split(c).length,0)]).sort((a,b)=>b[1]-a[1])[0][0];
+  return lines.map(l=>{const out=[];let cur='',q=false;
+    for(let i=0;i<l.length;i++){const ch=l[i];
+      if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++}else q=false}else cur+=ch}
+      else if(ch==='"')q=true;else if(ch===sep){out.push(cur.trim());cur=''}else cur+=ch}
+    out.push(cur.trim());return out});
+}
+const RX_D=/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/,RX_ISO=/^(\d{4})-(\d{2})-(\d{2})$/,RX_TS=/^\d{1,2}\.\d{1,2}\.\d{4}[ T]\d/;
+const RX_DE=/^[+-]?(\d{1,3}(\.\d{3})+|\d+),\d{1,2}$/,RX_EN=/^[+-]?\d+\.\d{2}$/;
+const toYmd=f=>{let m=f.match(RX_D);if(m)return +m[2]>=1&&+m[2]<=12&&+m[1]>=1&&+m[1]<=31?m[3]+'-'+pad(m[2])+'-'+pad(m[1]):'';m=f.match(RX_ISO);return m?f:''};
+const toCents=f=>{const s=f.replace(/\s|€|EUR/g,'');if(RX_DE.test(s))return Math.round(parseFloat(s.replace(/\./g,'').replace(',','.'))*100);if(RX_EN.test(s))return Math.round(parseFloat(s)*100);return null};
+// Pro Zeile: erstes Datum = Buchungsdatum, erster Betrag danach = Betrag, restliche Textfelder = Buchungstext.
+// So klappt das klassische ELBA-Format (ohne Kopfzeile) und Exporte mit Kopfzeile.
+function parseBank(txt){
+  const rows=csvRows(txt),out=[],seen={},now=Date.now();
+  for(const r of rows){
+    let di=-1,ai=-1;
+    for(let i=0;i<r.length;i++){if(di<0&&toYmd(r[i])){di=i;continue}if(di>=0&&ai<0&&!toYmd(r[i])&&toCents(r[i])!==null)ai=i}
+    if(di<0||ai<0)continue;
+    const d=toYmd(r[di]),a=toCents(r[ai]);if(!a)continue;
+    const ts=r.find(f=>RX_TS.test(f))||'';
+    const t=r.filter((f,i)=>i!==di&&i!==ai&&f&&!toYmd(f)&&!RX_TS.test(f)&&toCents(f)===null&&!/^[A-Z]{3}$/.test(f)&&!/^[\d\s.,:-]+$/.test(f)).join(' · ').replace(/\s+/g,' ').trim();
+    const key=d+'|'+a+'|'+t.slice(0,80)+'|'+ts;seen[key]=(seen[key]||0)+1;
+    out.push({id:h32(key+'#'+seen[key],2166136261)+h32(key+'#'+seen[key],5381),d,a,t:t.slice(0,240),i:now});
+  }
+  return out;
+}
+async function readFileText(f){
+  const b=await f.arrayBuffer();
+  try{return new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(_){return new TextDecoder('windows-1252').decode(b)}
+}
+async function moneyImport(files){
+  let add=0,dup=0,bad=0;const have=new Set(M.tx.map(x=>x.id));
+  for(const f of files){
+    let list=[];try{list=parseBank(await readFileText(f))}catch(e){}
+    if(!list.length){bad++;continue}
+    for(const x of list){if(have.has(x.id)){dup++;continue}have.add(x.id);M.del=M.del.filter(z=>z!==x.id);M.tx.push(x);add++}
+  }
+  M.tx.sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:0);
+  if(add){mMon=M.tx[0].d.slice(0,7);mCat='';mSave()}
+  render();window.scrollTo(0,0);
+  if(bad&&!add&&!dup)toast('In der Datei habe ich keine Umsätze gefunden. Ist es der CSV-Export aus ELBA?');
+  else toast(add+' Umsätze importiert'+(dup?', '+dup+' waren schon da':'')+(bad?' · '+bad+' Datei(en) unlesbar':''));
+}
+document.addEventListener('change',e=>{if(e.target.id==='mFile'&&e.target.files.length){moneyImport([...e.target.files]);e.target.value=''}});
+
+// Händlername aus dem Buchungstext
+const PAYW=/\b(bezahlung|zahlung|kartenzahlung|karte|pos|maestro|debit|debitkarte|mastercard|visa|apple ?pay|google ?pay|kontaktlos|nfc|lastschrift|sepa|überweisung|ueberweisung|gutschrift|einzug|abbuchung|auftraggeber|empfänger|zahlungsreferenz|verwendungszweck|mandat|creditor|id|ref|referenz|onlinebanking|elba|dankt|danke)\b[:/]?/gi;
+const mClean=t=>(' '+t+' ').replace(/\bMC\/\S*/gi,' ').replace(/\b[A-Z]{2}\d{2}[A-Z0-9]{10,30}\b/g,' ').replace(PAYW,' ').replace(/\d{1,2}\.\d{1,2}\.(\d{2,4})?/g,' ').replace(/\d{1,2}:\d{2}(:\d{2})?/g,' ').replace(/[/\\*#|·]+/g,' ').replace(/\b[A-Z]?\d[\w,.-]*\b/g,' ').replace(/\b(gmbh|sarl|ltd|inc|llc|bv|ag|kg|og|ab|eu|nl|lu|ie|se|uk|us|com|www)\b/gi,' ').replace(/[.,]+(?=\s|$)/g,' ').replace(/\b(eur|at|atu|k\d|wien|graz|linz|salzburg|innsbruck|klagenfurt|st\.? ?pölten)\b/gi,' ').replace(/\s+/g,' ').trim();
+const merch=t=>{const w=mClean(t).split(' ').filter(x=>x.length>1).slice(0,3);return w.length?w.map(x=>x[0].toUpperCase()+x.slice(1).toLowerCase()).join(' '):'Unbekannt'};
+const mKey=t=>merch(t).toLowerCase().split(' ').slice(0,2).join(' ');
+
+// Kategorien: [id, Name, Emoji, Erkennung, Einnahme?, nicht mitzählen?]
+const CATS=[
+ ['inc','Einkommen','💶',/gehalt|lohn|lehrlings|entsch[aä]digung|bezüge|honorar|arbeitgeber|ferialjob|praktikum/i,1],
+ ['ben','Beihilfe & Förderung','🏛',/familienbeihilfe|beihilfe|stipendium|studienbeihilfe|\bams\b|finanzamt|förderung|bonus ?pass/i,1],
+ ['in','Sonstige Eingänge','➕',null,1],
+ ['food','Lebensmittel','🛒',/billa|\bspar\b|eurospar|interspar|hofer|lidl|penny|merkur|mpreis|unimarkt|nah ?& ?frisch|\badeg\b|denn'?s|biomarkt|metro\b|lebensmittel/i],
+ ['eat','Essen & Trinken','🍔',/mc ?donald|burger ?king|\bkfc\b|subway|domino|pizza|kebap|kebab|d[oö]ner|mjam|foodora|lieferando|\bwolt\b|restaurant|gasthaus|gasthof|caf[eé]|kaffee|starbucks|bäck|baeck|\banker\b|ströck|stroeck|backwerk|nordsee|vapiano|sushi|bubble ?tea|\bbar\b|bistro|imbiss|mensa|kantine|five ?guys|dunkin|würstel|wuerstel|leberkas/i],
+ ['subs','Abos','🔁',/netflix|spotify|disney|dazn|\bsky\b|apple\.com|itunes|icloud|google ?(play|one|storage)|youtube|amazon ?prime|prime ?video|crunchyroll|patreon|chatgpt|openai|claude|anthropic|adobe|microsoft|game ?pass|playstation ?plus|ps ?plus|discord|twitch|audible|deezer|tidal|duolingo/i],
+ ['game','Gaming','🎮',/steam|valve|epic ?games|playstation|\bpsn\b|nintendo|xbox|riot|blizzard|ubisoft|electronic ?arts|\bea\b|roblox|\bg2a\b|instant ?gaming|eneba|kinguin|gamestop|supercell|hoyoverse|mihoyo|battle\.?net/i],
+ ['mob','Mobilität','🚆',/öbb|oebb|wiener ?linien|westbahn|graz ?linien|linz ?ag|\bvvt\b|\bvor\b ticket|\buber\b|\bbolt\b|taxi|\bomv\b|\bbp\b|shell|\beni\b|\bjet\b|avanti|turm[oö]l|tankstelle|parkgarage|parken|asfinag|vignette|\blime\b|flixbus|ryanair|austrian ?airlines|wizz/i],
+ ['phone','Handy & Internet','📱',/\ba1\b|telekom|magenta|t-mobile|\bdrei\b|hutchison|spusu|yesss|\bbob\b|liwest|educom|\bhot\b/i],
+ ['shop','Shopping','🛍',/amazon|amzn|zalando|h ?& ?m|hennes|\bzara\b|primark|about ?you|shein|temu|aliexpress|ebay|willhaben|media ?markt|saturn|hervis|intersport|xxxlutz|ikea|thalia|libro|pagro|deichmann|snipes|foot ?locker|\bnike\b|adidas|c ?& ?a|peek ?& ?cloppenburg|tk ?maxx|\baction\b|tedi|\bkik\b|conrad|e-tec|cyberport|alza/i],
+ ['care','Drogerie & Gesundheit','🧴',/\bdm\b|bipa|müller|mueller|douglas|apotheke|\barzt\b|zahnarzt|ordination|optiker|fielmann|friseur|barber|hairdresser/i],
+ ['fun','Freizeit','🎟',/cineplexx|kino|cinema|\buci\b|therme|hallenbad|freibad|boulder|kletter|fit ?inn|mcfit|clever ?fit|john ?harris|holmes ?place|fitness|\bgym\b|billard|bowling|lasertag|escape|museum|\bzoo\b|prater|konzert|oeticket|eventim|ticket|\bclub\b|festival/i],
+ ['cash','Bargeld','🏧',/bankomat|geldautomat|\batm\b|behebung|bargeld|auszahlung/i],
+ ['fee','Gebühren','🏦',/kontof[uü]hrung|entgelt|spesen|geb[uü]hr|sollzins|kontopaket|kartengeb/i],
+ ['other','Sonstiges','📦',null],
+ ['move','Umbuchung (zählt nicht)','↔️',/umbuchung|eigenes? konto|sparkonto|sparbuch|bauspar|eigenübertrag|kontoübertrag/i,0,1],
+];
+const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
+function txCat(x){
+  if(x.c&&CAT[x.c])return x.c;
+  const r=M.rules[mKey(x.t)];if(r&&CAT[r]&&(!!CAT[r][4]===x.a>0||r==='move'))return r;
+  const s=mClean(x.t)+' '+x.t.replace(PAYW,' ');
+  if(CAT.move[3].test(s))return'move';
+  for(const c of CATS)if(c[3]&&!!c[4]===x.a>0&&c[0]!=='move'&&c[3].test(s))return c[0];
+  return x.a>0?'in':'other';
+}
+const mMonths=()=>[...new Set(M.tx.map(x=>x.d.slice(0,7)))].sort();
+const monLabel=(k,short)=>{const [y,m]=k.split('-').map(Number);return(short?MON[m-1]:MON_L[m-1]+' '+y)};
+function mSum(k){let inc=0,out=0;const cats={};
+  for(const x of M.tx){if(x.d.slice(0,7)!==k)continue;const c=txCat(x);if(CAT[c][5])continue;
+    if(x.a>0)inc+=x.a;else{out-=x.a;cats[c]=(cats[c]||0)-x.a}}
+  return{inc,out,cats};
+}
+// Wiederkehrende Abbuchungen: gleicher Händler in mind. 2 verschiedenen Monaten, ähnlicher Betrag
+function mRecurring(){
+  const g={},ms=mMonths().slice(-4);
+  for(const x of M.tx){if(x.a>=0||!ms.includes(x.d.slice(0,7))||CAT[txCat(x)][5]||txCat(x)==='cash')continue;
+    const k=mKey(x.t);(g[k]=g[k]||[]).push(x)}
+  const out=[];
+  for(const L of Object.values(g)){
+    const mons=new Set(L.map(x=>x.d.slice(0,7)));if(mons.size<2||L.length!==mons.size)continue;// genau 1× pro Monat
+    if(['food','eat','shop','mob','cash'].includes(txCat(L[0])))continue;// Einkäufe sind keine Abos
+    const am=L.map(x=>-x.a).sort((a,b)=>a-b),med=am[am.length>>1];
+    if(!am.every(a=>Math.abs(a-med)<=Math.max(50,med*.05)))continue;
+    out.push({n:merch(L[0].t),a:med,last:L.reduce((m,x)=>x.d>m?x.d:m,''),c:txCat(L[0])});
+  }
+  return out.sort((a,b)=>b.a-a.a);
+}
+
+function viewMoney(){
+  let o=`<div class="top"><div><small>Konto · Raiffeisen ELBA</small><h1>Geld</h1></div><button class="icon-btn" data-act="mImport" aria-label="CSV importieren">${svg('plus')}</button></div>
+  <input type="file" id="mFile" accept=".csv,text/csv,text/plain,application/vnd.ms-excel,text/comma-separated-values" multiple hidden>`;
+  const ms=mMonths();
+  if(!ms.length)return o+`<div class="card hero"><h3 style="margin:0 0 6px">Deine Ausgaben auf einen Blick</h3>
+    <p style="color:var(--mu);margin:0 0 14px;font-size:14px">Lade deine Umsätze aus ELBA als CSV-Datei herunter und importiere sie hier. Ich sortiere alles automatisch in Kategorien und zeige dir, wofür dein Geld draufgeht.</p>
+    <button class="btn primary big" data-act="mImport">CSV-Datei importieren</button></div>
+    <div class="sec"><h2>So holst du die Datei aus ELBA</h2></div>
+    <div class="card steps"><ol>
+      <li>Öffne <b>Mein ELBA</b> im Browser (am PC am einfachsten) und melde dich an.</li>
+      <li>Klick auf dein <b>Konto</b> → <b>Umsätze</b>.</li>
+      <li>Wähle den <b>Zeitraum</b>, z. B. die letzten 3 Monate.</li>
+      <li>Tippe auf das <b>Export-/Download-Symbol</b> und wähle <b>CSV</b>.</li>
+      <li>Hier auf <b>„CSV-Datei importieren“</b> tippen und die Datei auswählen.</li></ol>
+      <p class="foot" style="text-align:left;margin:10px 0 0">Deine Umsätze bleiben auf deinen Geräten und in deinem Google-Konto. Bankzugang braucht die App nicht.</p></div>`;
+  if(!mMon||!ms.includes(mMon))mMon=ms[ms.length-1];
+  const i=ms.indexOf(mMon),cur=mSum(mMon),prev=i>0?mSum(ms[i-1]):null,left=cur.inc-cur.out;
+  o+=`<div class="mnav"><button data-act="mMon" data-id="${i-1}" ${i>0?'':'disabled'} aria-label="Vorheriger Monat">‹</button><b>${monLabel(mMon)}</b><button data-act="mMon" data-id="${i+1}" ${i<ms.length-1?'':'disabled'} aria-label="Nächster Monat">›</button></div>`;
+  o+=`<div class="tiles"><div class="tile"><small>Eingänge</small><b>${eur0(cur.inc)}</b></div><div class="tile"><small>Ausgaben</small><b>${eur0(cur.out)}</b></div><div class="tile"><small>Übrig</small><b class="${left<0?'neg':'pos'}">${left<0?'▼ ':'▲ '}${eur0(Math.abs(left))}</b></div></div>`;
+  if(prev&&prev.out){const p=Math.round((cur.out-prev.out)/prev.out*100);
+    o+=`<p class="mcmp">${p===0?'Gleich viel ausgegeben wie':Math.abs(p)+' % '+(p<0?'weniger':'mehr')+' ausgegeben als'} im ${MON_L[+ms[i-1].slice(5)-1]}${i===ms.length-1&&mMon===today().slice(0,7)?' (Monat läuft noch)':''}.</p>`}
+  // Verlauf: Ausgaben der letzten 6 Monate, eine Reihe → eine Farbe, gewählter Monat hervorgehoben
+  const win=ms.slice(Math.max(0,i-5),i+1),vals=win.map(k=>mSum(k).out),mx=Math.max(...vals,1);
+  if(win.length>1)o+=`<div class="sec"><h2>Ausgaben pro Monat</h2></div><div class="card mbars" role="img" aria-label="Ausgaben pro Monat">${win.map((k,j)=>`<button class="mb${k===mMon?' on':''}" data-act="mMon" data-id="${ms.indexOf(k)}" title="${monLabel(k)}: ${eur0(vals[j])}"><span class="mv">${k===mMon?eur0(vals[j]):''}</span><span class="bw"><i style="height:${Math.max(3,Math.round(vals[j]/mx*100))}%"></i></span><span class="ml">${monLabel(k,1)}</span></button>`).join('')}</div>`;
+  // Kategorien
+  const cs=Object.entries(cur.cats).sort((a,b)=>b[1]-a[1]),cm=cs.length?cs[0][1]:1;
+  o+=`<div class="sec"><h2>Wofür</h2>${mCat?`<button data-act="mCat" data-id="">Alle zeigen</button>`:''}</div>`;
+  o+=cs.length?`<div class="card cats">${cs.map(([c,v])=>`<button class="cat${mCat===c?' on':''}" data-act="mCat" data-id="${c}"><div class="h"><span>${CAT[c][2]} ${CAT[c][1]} <small>${v/cur.out<.005?'&lt;1':Math.round(v/cur.out*100)} %</small></span><b>${eur0(v)}</b></div><div class="cb"><i style="width:${Math.max(2,v/cm*100)}%"></i></div></button>`).join('')}</div>`:`<div class="empty">Keine Ausgaben in diesem Monat.</div>`;
+  // Abos
+  const rec=mRecurring();
+  if(rec.length)o+=`<div class="sec"><h2>Regelmäßige Abbuchungen</h2><span class="foot" style="margin:0">≈ ${eur0(rec.reduce((s,r)=>s+r.a,0))}/Monat</span></div>${rec.slice(0,10).map(r=>`<div class="item"><div class="grow"><div class="t">${esc(r.n)}</div><div class="s">${CAT[r.c][2]} ${CAT[r.c][1]} · zuletzt ${rel(r.last)}</div></div><b class="amt">${eur(-r.a)}</b></div>`).join('')}`;
+  // Umsätze
+  let L=M.tx.filter(x=>x.d.slice(0,7)===mMon&&(!mCat||txCat(x)===mCat));
+  const n=L.length;if(!mAll)L=L.slice(0,40);
+  o+=`<div class="sec"><h2>${mCat?CAT[mCat][2]+' '+CAT[mCat][1]:'Umsätze'} · ${n}</h2></div>`;
+  let lastD='';
+  o+=L.map(x=>{const c=txCat(x),hd=x.d!==lastD?`<div class="dh">${rel(x.d)}</div>`:'';lastD=x.d;
+    return hd+`<button class="item tx" data-act="mTx" data-id="${x.id}"><span class="ce">${CAT[c][2]}</span><div class="grow"><div class="t">${esc(merch(x.t))}</div><div class="s">${CAT[c][1]}</div></div><b class="amt${x.a>0?' pos':''}">${eur(x.a,1)}</b></button>`}).join('');
+  if(n>L.length)o+=`<button class="btn reroll" style="width:100%" data-act="mMore">Alle ${n} zeigen</button>`;
+  o+=`<div class="row wrap" style="margin-top:18px"><button class="btn" data-act="mImport">Weitere CSV importieren</button><button class="btn danger" data-act="mClear">Alle löschen</button></div>
+  <p class="foot">Tipp auf einen Umsatz, um die Kategorie zu ändern. Ich merke mir das für diesen Händler.</p>`;
+  return o;
+}
+function mTxSheet(id){
+  const x=M.tx.find(z=>z.id===id);if(!x)return;let sel=txCat(x),all=true;
+  const opts=CATS.filter(c=>!!c[4]===x.a>0||c[0]==='move');
+  openSheet(esc(merch(x.t)),`<p style="margin:0 0 4px;font-size:22px;font-weight:700">${eur(x.a,1)}</p><p style="color:var(--mu);font-size:13px;margin:0 0 14px;overflow-wrap:anywhere">${rel(x.d)} · ${esc(x.t)}</p>
+    <label>Kategorie</label><div class="chips" id="mcs">${opts.map(c=>`<button class="chip sm${c[0]===sel?' on':''}" data-v="${c[0]}">${c[2]} ${c[1]}</button>`).join('')}</div>
+    <label class="chk"><input type="checkbox" id="mall" checked> Immer so für „${esc(merch(x.t))}“</label>`,
+    ()=>{all=$('#mall').checked;
+      if(all){M.rules[mKey(x.t)]=sel;M.tx.forEach(z=>{if(mKey(z.t)===mKey(x.t)&&z.c)delete z.c})}else x.c=sel;
+      mSave();toast(all?'Gemerkt für '+merch(x.t):'Kategorie geändert')},
+    ()=>{M.tx=M.tx.filter(z=>z!==x);M.del.push(x.id);mSave();toast('Umsatz gelöscht')});
+  $('#mcs').onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;sel=b.dataset.v;$('#mcs').querySelectorAll('.chip').forEach(c=>c.classList.toggle('on',c===b))};
+}
+
+// Sync: eigenes Dokument users/{uid}/money/all. Zusammenführen statt überschreiben, Löschungen über Grabsteine.
+function mMerge(a,b){
+  const clear=Math.max(a.clear||0,b.clear||0),del=[...new Set([...(b.del||[]),...(a.del||[])])],ds=new Set(del),map=new Map();
+  for(const t of[...(b.tx||[]),...(a.tx||[])])if(!ds.has(t.id)&&(t.i||0)>clear)map.set(t.id,t);
+  return{tx:[...map.values()].sort((x,y)=>x.d<y.d?1:x.d>y.d?-1:0),rules:Object.assign({},b.rules,a.rules),del:del.slice(-3000),clear};
+}
+const mStr=m=>JSON.stringify({tx:m.tx,rules:m.rules,del:m.del,clear:m.clear});
+let mSyncT=0,mSyncAt=0;
+function moneySync(soon){
+  if(!CLOUD.user||!CLOUD.db)return;
+  if(!soon&&Date.now()-mSyncAt<60000)return;
+  clearTimeout(mSyncT);
+  mSyncT=setTimeout(async()=>{
+    mSyncAt=Date.now();
+    try{
+      const ref=CLOUD.db.collection('users').doc(CLOUD.user.uid).collection('money').doc('all');
+      const s=await ref.get(),r=s.exists?Object.assign(mEmpty(),JSON.parse(s.data().data)):mEmpty();
+      const m=mMerge(M,r),sm=mStr(m);
+      if(sm!==mStr(M)){M=m;mStore();if(tab==='money')render()}
+      if(sm!==mStr(r)){if(sm.length>950000){toast('Zu viele Umsätze für den Sync – lösch alte Monate');return}await ref.set({data:sm,ts:Date.now()})}
+    }catch(e){CLOUD.status='Geld-Sync: '+e.message}
+  },soon?600:0);
+}
+
+const TABS=[['home','Heute','home',viewHome],['cal','Termine','cal',viewCal],['tasks','Aufgaben','task',viewTasks],['acts','Aktivität','dice',viewActs],['notes','Notizen','note',viewNotes],['disc','Entdecken','play',viewDisc],['money','Geld','eur',viewMoney]];
 let lastTab='',swapIdea=false;
 const FRESH=new Set(),fr=id=>FRESH.has(id)?' fresh':'';
 const allIds=()=>new Set([...S.events,...S.tasks,...S.goals,...S.notes,...S.friends,...S.habits].map(x=>x.id));
@@ -1261,7 +1486,13 @@ const ACT={
     openSheet(esc(f.name),`<p style="color:var(--mu);margin:0 0 14px">${d===null?'Noch kein Kontakt notiert.':d===0?'Heute geschrieben.':'Letzter Kontakt vor '+d+' Tagen.'}</p><button class="btn" id="hg">Hangout planen</button>`,
       ()=>{f.last=today();win()},()=>{S.friends=S.friends.filter(x=>x!==f)},'Habe geschrieben ✓');
     $('#hg').onclick=()=>{closeSheet();planSheet(id)}},
-  tab:id=>{if(id==='disc'&&tab!=='disc')recCache=null;tab=id;render();window.scrollTo(0,0);if(id==='disc')discLoad()},
+  tab:id=>{if(id==='disc'&&tab!=='disc')recCache=null;tab=id;render();window.scrollTo(0,0);if(id==='disc')discLoad();if(id==='money')moneySync()},
+  mImport:()=>{const f=$('#mFile');if(f)f.click()},
+  mMon:id=>{const ms=mMonths();if(ms[+id]){mMon=ms[+id];mCat='';mAll=false;render()}},
+  mCat:id=>{mCat=mCat===id?'':id;mAll=false;render()},
+  mMore:()=>{mAll=true;render()},
+  mTx:id=>mTxSheet(id),
+  mClear:()=>openSheet('Alle Umsätze löschen?','<p style="color:var(--mu);margin:0">Löscht alle importierten Umsätze auf allen Geräten. Deine gemerkten Kategorien bleiben. Du kannst die CSV jederzeit wieder importieren.</p>',()=>{M.tx=[];M.clear=Date.now();mMon='';mCat='';mSave();toast('Alle Umsätze gelöscht')},null,'Ja, alles löschen'),
   toggleTask:(id,el)=>{const t=find(S.tasks,id);t.done=!t.done;if(t.done)burst(el);FRESH.add(id);save();render()},
   toggleHabit:(id,el)=>{const h=find(S.habits,id),d=today();if(h.log[d])delete h.log[d];else{h.log[d]=1;burst(el)}FRESH.add(id);save();render()},
   toggleDone:()=>{showDone=!showDone;render()},
