@@ -231,8 +231,9 @@ a.chip{text-decoration:none;color:inherit;display:inline-block}
 .wx{padding:16px;background:linear-gradient(150deg,rgba(51,140,237,.28),rgba(124,92,255,.14) 55%,var(--s1));overflow:hidden}
 .wx-now{display:flex;justify-content:space-between;align-items:center}.wx-place{color:var(--mu);font-size:12px;font-weight:600}.wx-temp{font-size:52px;font-weight:800;line-height:1.05}.wx-desc{font-size:13px;color:var(--mu)}.wx-big{font-size:68px;line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
 .wx-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu);margin-top:10px}.wx-tip{margin:10px 0;font-size:13px;background:rgba(255,255,255,.07);border-radius:12px;padding:9px 12px}
-.wx-hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}.wx-hours::-webkit-scrollbar{display:none}.wx-hours div{display:grid;justify-items:center;gap:3px;min-width:44px}.wx-hours small,.wx-days small{color:var(--mu);font-size:11px}.wx-hours span{font-size:20px}.wx-hours b{font-size:13px}.wx-hours i{font-style:normal;font-size:10px;color:var(--ac2);min-height:13px}
+.wx-hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}.wx-hours::-webkit-scrollbar{display:none}.wx-hours div{display:grid;justify-items:center;gap:3px;min-width:44px}.wx-hours small,.wx-days small{color:var(--mu);font-size:11px}.wx-hours span{font-size:20px}.wx-hours b{font-size:13px}.wx-hours u{text-decoration:none;font-size:9px;color:var(--mu);min-height:12px;white-space:nowrap}.wx-hours i{font-style:normal;font-size:10px;color:var(--ac2);min-height:13px}
 .wx-days{display:grid;grid-template-columns:repeat(5,1fr);padding-top:8px}.wx-days div{display:grid;justify-items:center;gap:2px}.wx-days span{font-size:20px}.wx-days b{font-size:13px}.wx-days em{font-style:normal;font-size:11px;color:var(--mu)}
+.wx-src{font-size:10px;color:var(--mu);margin:10px 0 0;opacity:.8}
 .wx-setup h3{margin:0 0 4px}.wx-setup p{color:var(--mu);font-size:13px;margin:0 0 10px}.wx-setup .field{flex:1;margin:0}.wx-old{font-size:11px;color:var(--warn);margin:8px 0 0}
 .cd-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}.cd-row::-webkit-scrollbar{display:none}.cd{flex:none;width:108px;text-align:left;background:var(--s1);border:1px solid rgba(255,255,255,.05);border-radius:16px;padding:10px 12px}.cd b{display:block;font-size:22px;font-weight:800}.cd small{display:block;color:var(--mu);font-size:11px}.cd span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;margin-top:4px;min-height:32px}.cd.soon{background:linear-gradient(150deg,rgba(251,113,133,.25),var(--s1))}
 .tiles.glance{margin-bottom:6px}.tiles.glance button{text-align:left}
@@ -734,6 +735,7 @@ function ideaCard(){
 // Ort bleibt nur auf diesem Gerät (nicht in der Cloud); Koordinaten auf ~1 km gerundet.
 const WXK='lifedash.wx';
 let WX=(()=>{try{return JSON.parse(localStorage.getItem(WXK))||{}}catch(_){return{}}})(),wxBusy=false,wxErr='';
+const wxAT=()=>WX.lat>46.3&&WX.lat<49.1&&WX.lon>9.5&&WX.lon<17.2;
 const wxSave=()=>{try{localStorage.setItem(WXK,JSON.stringify(WX))}catch(_){}};
 const wxIcon=(c,day=1)=>c===0?(day?'☀️':'🌙'):c<=2?(day?'🌤️':'☁️'):c===3?'☁️':c<=48?'🌫️':c<=57?'🌦️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌧️':c<=86?'🌨️':'⛈️';
 const wxText=c=>c===0?'Klar':c<=2?'Leicht bewölkt':c===3?'Bewölkt':c<=48?'Nebel':c<=57?'Nieselregen':c<=67?'Regen':c<=77?'Schnee':c<=82?'Regenschauer':c<=86?'Schneeschauer':'Gewitter';
@@ -741,12 +743,13 @@ async function wxLoad(force){
   if(wxBusy||WX.lat==null||(!force&&WX.data&&Date.now()-WX.ts<15*60000))return;
   wxBusy=true;
   try{
-    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=5`);
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=precipitation,temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=5${wxAT()?'&models=geosphere_seamless':''}`);
     if(!r.ok)throw 0;
     WX.data=await r.json();WX.ts=Date.now();wxErr='';wxSave();
   }catch(e){wxErr='Wetter gerade nicht erreichbar.'}
   wxBusy=false;wxPaint();
 }
+if(WX.data&&!(WX.data.hourly||{}).precipitation)delete WX.data;
 const wxPaint=()=>{const el=$('#wx');if(el)el.innerHTML=wxInner()};
 function wxSet(lat,lon,name){WX={lat:+(+lat).toFixed(2),lon:+(+lon).toFixed(2),name};wxSave();wxPaint();wxLoad(true)}
 function wxGeo(){
@@ -764,7 +767,9 @@ async function wxCity(){
 function wxTip(c,hrs,dy){
   const rain=Math.max(0,...hrs.map(h=>h.p)),min=Math.min(...hrs.map(h=>h.t));
   if(hrs.some(h=>h.c>=71&&h.c<=77||h.c===85||h.c===86))return'❄️ Schnee möglich – feste Schuhe anziehen.';
-  if(rain>=50)return`☂️ Nimm einen Regenschirm mit (${rain} % Regenrisiko).`;
+  const wet=h=>h.mm>=.1&&h.p>=40,first=hrs.findIndex(wet);
+  if(first===0){const dry=hrs.findIndex(h=>!wet(h));return dry<0?'☂️ Es regnet noch länger – nimm einen Schirm mit.':`☂️ Regen bis etwa ${hrs[dry].h} Uhr – Schirm mitnehmen.`}
+  if(first>0)return`☂️ Ab etwa ${hrs[first].h} Uhr Regen – Schirm einpacken.`;
   if(min<=3)return'🧣 Sehr kalt – Haube und dicke Jacke.';
   if(c.apparent_temperature<=12)return'🧥 Frisch draußen – nimm eine Jacke.';
   if(dy>=27)return'🥤 Heiß heute – genug trinken.';
@@ -776,12 +781,13 @@ function wxInner(){
   if(!d)return `<div class="wx-setup"><p>${wxErr||'Wetter wird geladen …'}</p>${wxErr?'<button class="btn" data-act="wxReload">Nochmal</button> <button class="btn ghost" data-act="wxReset">Ort ändern</button>':''}</div>`;
   const c=d.current,H=d.hourly,D=d.daily,nowIso=c.time.slice(0,13);
   let i=H.time.findIndex(t=>t.slice(0,13)===nowIso);if(i<0)i=0;
-  const hrs=H.time.slice(i,i+13).map((t,j)=>({h:t.slice(11,13),t:Math.round(H.temperature_2m[i+j]),c:H.weather_code[i+j],p:H.precipitation_probability[i+j]||0,day:H.is_day[i+j]}));
+  const hrs=H.time.slice(i,i+13).map((t,j)=>({h:t.slice(11,13),t:Math.round(H.temperature_2m[i+j]),c:H.weather_code[i+j],p:H.precipitation_probability[i+j+1]||0,mm:H.precipitation[i+j+1]||0,day:H.is_day[i+j]}));
   return `<div class="wx-now"><div><button class="wx-place" data-act="wxReset" aria-label="Ort ändern">📍 ${esc(WX.name)}</button><div class="wx-temp">${Math.round(c.temperature_2m)}°</div><div class="wx-desc">${wxText(c.weather_code)} · gefühlt ${Math.round(c.apparent_temperature)}°</div></div><div class="wx-big">${wxIcon(c.weather_code,c.is_day)}</div></div>
   <div class="wx-meta"><span>↑ ${Math.round(D.temperature_2m_max[0])}° ↓ ${Math.round(D.temperature_2m_min[0])}°</span><span>💨 ${Math.round(c.wind_speed_10m)} km/h</span><span>🌅 ${D.sunrise[0].slice(11,16)}</span><span>🌇 ${D.sunset[0].slice(11,16)}</span></div>
   <p class="wx-tip">${wxTip(c,hrs,D.temperature_2m_max[0])}</p>
-  <div class="wx-hours">${hrs.map((h,j)=>`<div><small>${j?h.h+' h':'Jetzt'}</small><span>${wxIcon(h.c,h.day)}</span><b>${h.t}°</b><i>${h.p>=20?h.p+'%':''}</i></div>`).join('')}</div>
+  <div class="wx-hours">${hrs.map((h,j)=>`<div><small>${j?h.h+' h':'Jetzt'}</small><span>${wxIcon(h.c,h.day)}</span><b>${h.t}°</b><i>${h.p>=20?h.p+'%':''}</i><u>${h.mm>=.1?h.mm.toLocaleString('de-AT',{maximumFractionDigits:1})+' mm':''}</u></div>`).join('')}</div>
   <div class="wx-days">${D.time.map((t,j)=>`<div><small>${j?DAYS[fromYmd(t).getDay()]:'Heute'}</small><span>${wxIcon(D.weather_code[j])}</span><b>${Math.round(D.temperature_2m_max[j])}°</b><em>${Math.round(D.temperature_2m_min[j])}°</em></div>`).join('')}</div>
+  <p class="wx-src">Prognose: ${wxAT()?'GeoSphere Austria':'Open-Meteo'} über Open-Meteo · Stand ${new Date(WX.ts).toLocaleTimeString('de-AT',{hour:'2-digit',minute:'2-digit'})}</p>
   ${wxErr?`<p class="wx-old">${wxErr} Stand ${agoT(WX.ts)}.</p>`:''}`;
 }
 function weatherCard(){if(WX.lat!=null)setTimeout(wxLoad,0);return `<div class="card wx" id="wx">${wxInner()}</div>`}
