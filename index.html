@@ -1139,7 +1139,9 @@ function viewDisc(){
 /* ---------- Geld: Live-Umsätze aus den verbundenen Konten (Raiffeisen, Trade Republic) ---------- */
 // Der Bank-Sync (privates Repo life-dashboard-sync, GitHub Actions) schreibt Umsätze + Kontostände nach users/{uid}/money/bank.
 // Die App liest dieses Dokument nur. Eigene Änderungen (Kategorien, Regeln, ausgeblendete Umsätze) liegen in users/{uid}/money/all.
-const MK='lifedash.money',BK='lifedash.bank';
+const MK='lifedash.money',BK='lifedash.bank',NK='lifedash.names';
+// Händlernamen zu Buchungen ohne Text (Doc money/names, nur lesen)
+let NM={};try{NM=JSON.parse(localStorage.getItem(NK))||{}}catch(e){}
 const mEmpty=()=>({rules:{},del:[],ov:{}});
 const bEmpty=()=>({tx:[],acc:[],sync:{}});
 const lsJ=(k,d)=>{try{return Object.assign(d(),JSON.parse(localStorage.getItem(k)||'{}'))}catch(e){return d()}};
@@ -1184,7 +1186,7 @@ const CATS=[
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
 const generic=t=>/^\s*umsatz\s*$/i.test(t);
-const txName=x=>generic(x.t)?(x.a<0?'Trade Republic Zahlung':'Trade Republic Eingang'):merch(x.t);
+const txName=x=>NM[x.id]?NM[x.id]:generic(x.t)?(x.a<0?'Trade Republic Zahlung':'Trade Republic Eingang'):merch(x.t);
 // Eingang bei Trade Republic, der als Umbuchung vom eigenen Konto abgegangen ist (±4 Tage, gleicher Betrag)
 const toTR=x=>x.a<0&&/trade republic/i.test(x.t);// Lastschrift/Überweisung aufs eigene Trade-Republic-Konto
 const ownIn=x=>x.a>0&&generic(x.t)&&TX().some(z=>(z.x||toTR(z))&&z.k!==x.k&&z.a===-x.a&&Math.abs(Date.parse(z.d)-Date.parse(x.d))<=5*864e5);
@@ -1461,9 +1463,10 @@ function moneySync(soon){
     mSyncAt=Date.now();
     try{
       const col=CLOUD.db.collection('users').doc(CLOUD.user.uid).collection('money');
-      const [s,bs]=await Promise.all([col.doc('all').get(),col.doc('bank').get()]);
+      const [s,bs,ns]=await Promise.all([col.doc('all').get(),col.doc('bank').get(),col.doc('names').get()]);
       let changed=false;
       if(bs.exists){const nb=Object.assign(bEmpty(),JSON.parse(bs.data().data));if((nb.sync||{}).ts!==(B.sync||{}).ts||nb.tx.length!==B.tx.length){B=nb;bStore();mTxC=null;changed=true}}
+      if(ns.exists&&ns.data().data!==JSON.stringify(NM)){NM=JSON.parse(ns.data().data);try{localStorage.setItem(NK,ns.data().data)}catch(e){}changed=true}
       const r=s.exists?Object.assign(mEmpty(),JSON.parse(s.data().data)):mEmpty();
       const m=mMerge(M,r),sm=mStr(m);
       if(sm!==mStr(M)){M=m;mStore();mTxC=null;changed=true}
