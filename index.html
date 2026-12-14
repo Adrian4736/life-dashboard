@@ -1186,11 +1186,12 @@ const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
 const generic=t=>/^\s*umsatz\s*$/i.test(t);
 const txName=x=>generic(x.t)?(x.a<0?'Trade Republic Zahlung':'Trade Republic Eingang'):merch(x.t);
 // Eingang bei Trade Republic, der als Umbuchung vom eigenen Konto abgegangen ist (±4 Tage, gleicher Betrag)
-const ownIn=x=>x.a>0&&generic(x.t)&&TX().some(z=>z.x&&z.k!==x.k&&z.a===-x.a&&Math.abs(Date.parse(z.d)-Date.parse(x.d))<=4*864e5);
+const toTR=x=>x.a<0&&/trade republic/i.test(x.t);// Lastschrift/Überweisung aufs eigene Trade-Republic-Konto
+const ownIn=x=>x.a>0&&generic(x.t)&&TX().some(z=>(z.x||toTR(z))&&z.k!==x.k&&z.a===-x.a&&Math.abs(Date.parse(z.d)-Date.parse(x.d))<=5*864e5);
 function txCat(x){
   const o=M.ov[x.id];if(o&&CAT[o])return o;
   const r=generic(x.t)?null:M.rules[mKey(x.t)];if(r&&CAT[r]&&(!!CAT[r][4]===x.a>0||CAT[r][5]))return r;
-  if(x.x)return'move';// Umbuchung zwischen deinen eigenen Konten
+  if(x.x||toTR(x))return'move';// Umbuchung zwischen deinen eigenen Konten
   if(x.a<0&&/^\s*umsatz\s*$/i.test(x.t)&&B.pf&&B.pf.snap&&B.pf.snap.pos.some(p=>p.plan&&p.plan*100===-x.a)&&/^(0[1-5]|1[5-8])$/.test(x.d.slice(8)))return'inv';// Sparplan-Ausführung bei Trade Republic
   if(generic(x.t))return x.a<0?'card':ownIn(x)?'move':'in';
   const s=mClean(x.t)+' '+x.t.replace(PAYW,' ');
