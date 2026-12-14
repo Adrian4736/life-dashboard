@@ -233,6 +233,7 @@ a.chip{text-decoration:none;color:inherit;display:inline-block}
 .wx-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu);margin-top:10px}.wx-tip{margin:10px 0;font-size:13px;background:rgba(255,255,255,.07);border-radius:12px;padding:9px 12px}
 .wx-hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}.wx-hours::-webkit-scrollbar{display:none}.wx-hours div{display:grid;justify-items:center;gap:3px;min-width:44px}.wx-hours small,.wx-days small{color:var(--mu);font-size:11px}.wx-hours span{font-size:20px}.wx-hours b{font-size:13px}.wx-hours u{text-decoration:none;font-size:9px;color:var(--mu);min-height:12px;white-space:nowrap}.wx-hours i{font-style:normal;font-size:10px;color:var(--ac2);min-height:13px}
 .wx-days{display:grid;grid-template-columns:repeat(5,1fr);padding-top:8px}.wx-days div{display:grid;justify-items:center;gap:2px}.wx-days span{font-size:20px}.wx-days b{font-size:13px}.wx-days em{font-style:normal;font-size:11px;color:var(--mu)}
+.water{display:flex;align-items:center;gap:8px;padding:12px 14px}.water b{display:block;font-size:14px}.water small{display:block;color:var(--mu);font-size:12px}
 .wx-src{font-size:10px;color:var(--mu);margin:10px 0 0;opacity:.8}
 .wx-setup h3{margin:0 0 4px}.wx-setup p{color:var(--mu);font-size:13px;margin:0 0 10px}.wx-setup .field{flex:1;margin:0}.wx-old{font-size:11px;color:var(--warn);margin:8px 0 0}
 .cd-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}.cd-row::-webkit-scrollbar{display:none}.cd{flex:none;width:108px;text-align:left;background:var(--s1);border:1px solid rgba(255,255,255,.05);border-radius:16px;padding:10px 12px}.cd b{display:block;font-size:22px;font-weight:800}.cd small{display:block;color:var(--mu);font-size:11px}.cd span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;margin-top:4px;min-height:32px}.cd.soon{background:linear-gradient(150deg,rgba(251,113,133,.25),var(--s1))}
@@ -802,11 +803,38 @@ function glance(){
   if(B.tx.length)tiles.push(`<button class="tile" data-act="tab" data-id="money"><small>Ausgaben ${MON[new Date().getMonth()]}</small><b>${eur0(mSum(t.slice(0,7)).out)}</b></button>`);
   return o+`<div class="tiles glance">${tiles.join('')}</div>`;
 }
+// ---------- Trink-Erinnerung (Web-Push; gesendet vom privaten GitHub-Job alle ~2 h, 9–21 Uhr) ----------
+const PUSH_KEY='BAojwc-3bDG-FIuAPD59ihk9njbmsb0v3aimDR5sf4W_wwTsRwsdb1E5pkITW45DHsPfqc0fpBzEWwZCKbFj6JM';
+const WTK='lifedash.water';
+const waterOn=()=>{try{return localStorage.getItem(WTK)==='1'&&Notification.permission==='granted'}catch(_){return false}};
+const waterCard=()=>waterOn()
+  ?`<div class="card water"><div class="grow"><b>💧 Trink-Erinnerung an</b><small>ungefähr alle 2 Stunden, 9–21 Uhr</small></div><button class="btn ghost" data-act="waterTest">Test</button><button class="btn ghost" data-act="waterOff">Aus</button></div>`
+  :`<div class="card water"><div class="grow"><b>💧 Ans Trinken erinnern</b><small>Benachrichtigung auf dieses Gerät</small></div><button class="btn primary" data-act="waterOn">Einschalten</button></div>`;
+const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const pushDoc=()=>CLOUD.db.collection('users').doc(CLOUD.user.uid).collection('money').doc('push');
+async function pushSubs(change){const s=await pushDoc().get({source:'server'});const list=s.exists?(JSON.parse(s.data().data).subs||[]):[];await pushDoc().set({data:JSON.stringify({subs:change(list).slice(-6)}),ts:Date.now()})}
+async function waterEnable(){
+  if(!('serviceWorker'in navigator)||!('PushManager'in window)){toast('Dieser Browser kann keine Benachrichtigungen');return}
+  if(!CLOUD.user){toast('Bitte zuerst mit Google anmelden (Einstellungen)');return}
+  if(await Notification.requestPermission()!=='granted'){toast('Benachrichtigungen sind nicht erlaubt');return}
+  try{
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(PUSH_KEY)});
+    await pushSubs(l=>[...l.filter(x=>x.endpoint!==sub.endpoint),{endpoint:sub.endpoint,added:today()}]);
+    localStorage.setItem(WTK,'1');render();toast('Trink-Erinnerung ist an 💧');waterShow();
+  }catch(e){toast('Hat nicht geklappt: '+e.message)}
+}
+async function waterShow(){try{(await navigator.serviceWorker.ready).showNotification('💧 Trink-Erinnerung',{body:'So sieht deine Erinnerung aus.',icon:'icon-192.png',tag:'water'})}catch(_){}}
+async function waterDisable(){
+  localStorage.removeItem(WTK);render();
+  try{const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(sub){if(CLOUD.user)await pushSubs(l=>l.filter(x=>x.endpoint!==sub.endpoint));await sub.unsubscribe()}}catch(_){}
+  toast('Trink-Erinnerung ist aus');
+}
 function viewHome(){
   const t=today(),d=new Date(),h=d.getHours();
   const hello=(h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend')+(S.name?', '+esc(S.name):'');
   let o=`<div class="top"><div><small>${DAYS_L[d.getDay()]}, ${d.getDate()}. ${MON_L[d.getMonth()]}</small><h1>${hello}</h1></div><button class="icon-btn" data-act="settings" aria-label="Einstellungen">${svg('set')}</button></div>`;
-  o+=weatherCard()+glance();
+  o+=weatherCard()+waterCard()+glance();
   if(FIREBASE_CONFIG&&CLOUD.auth&&!CLOUD.user)o+=`<div class="card dq"><h3>Alle Geräte synchronisieren</h3><p>Melde dich einmal mit Google an. Dann sind Handy und Laptop immer auf dem gleichen Stand. Deine Einträge auf diesem Gerät bleiben erhalten.</p><div class="row"><button class="btn primary" data-act="cloudIn">Mit Google anmelden</button></div></div>`;
   curDq=nextDq();
   if(curDq){const q=curDq;o+=`<div class="card hero"><h3>${esc(q.q)}</h3><p>${esc(q.hint||'Hilft mir, dein Dashboard auf dich zuzuschneiden.')}</p>`+
@@ -1773,6 +1801,9 @@ const ACT={
   mCat:id=>{mCat=mCat===id?'':id;mAll=false;render()},
   mMore:()=>{mAll=true;render()},
   wxGeo:()=>wxGeo(),
+  waterOn:()=>waterEnable(),
+  waterOff:()=>waterDisable(),
+  waterTest:()=>waterShow(),
   wxCity:()=>wxCity(),
   wxReload:()=>wxLoad(true),
   wxReset:()=>{WX={};wxErr='';wxSave();wxPaint()},
