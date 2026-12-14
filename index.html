@@ -1177,16 +1177,22 @@ const CATS=[
  ['fun','Freizeit','🎟',/cineplexx|kino|cinema|\buci\b|therme|hallenbad|freibad|boulder|kletter|fit ?inn|mcfit|clever ?fit|john ?harris|holmes ?place|fitness|\bgym\b|billard|bowling|lasertag|escape|museum|\bzoo\b|prater|konzert|oeticket|eventim|ticket|\bclub\b|festival/i],
  ['cash','Bargeld','🏧',/bankomat|geldautomat|\batm\b|behebung|bargeld|auszahlung/i],
  ['fee','Gebühren','🏦',/kontof[uü]hrung|entgelt|spesen|geb[uü]hr|sollzins|kontopaket|kartengeb/i],
+ ['card','Kartenzahlung','💳',null],
  ['other','Sonstiges','📦',null],
  ['inv','Sparen & Investieren','📈',/sparplan|savings ?plan|wertpapier|\betf\b|aktie|\bkauf\b.*\b(isin|ie\d|us\d)|\bbuy trade\b|\bsell trade\b|round ?up|saveback|kryptow|bitcoin/i,0,1],
  ['move','Umbuchung (zählt nicht)','↔️',/umbuchung|eigenes? konto|sparkonto|sparbuch|bauspar|eigenübertrag|kontoübertrag/i,0,1],
 ];
 const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
+const generic=t=>/^\s*umsatz\s*$/i.test(t);
+const txName=x=>generic(x.t)?(x.a<0?'Trade Republic Zahlung':'Trade Republic Eingang'):merch(x.t);
+// Eingang bei Trade Republic, der als Umbuchung vom eigenen Konto abgegangen ist (±4 Tage, gleicher Betrag)
+const ownIn=x=>x.a>0&&generic(x.t)&&TX().some(z=>z.x&&z.k!==x.k&&z.a===-x.a&&Math.abs(Date.parse(z.d)-Date.parse(x.d))<=4*864e5);
 function txCat(x){
   const o=M.ov[x.id];if(o&&CAT[o])return o;
-  const r=M.rules[mKey(x.t)];if(r&&CAT[r]&&(!!CAT[r][4]===x.a>0||CAT[r][5]))return r;
+  const r=generic(x.t)?null:M.rules[mKey(x.t)];if(r&&CAT[r]&&(!!CAT[r][4]===x.a>0||CAT[r][5]))return r;
   if(x.x)return'move';// Umbuchung zwischen deinen eigenen Konten
   if(x.a<0&&/^\s*umsatz\s*$/i.test(x.t)&&B.pf&&B.pf.snap&&B.pf.snap.pos.some(p=>p.plan&&p.plan*100===-x.a)&&/^(0[1-5]|1[5-8])$/.test(x.d.slice(8)))return'inv';// Sparplan-Ausführung bei Trade Republic
+  if(generic(x.t))return x.a<0?'card':ownIn(x)?'move':'in';
   const s=mClean(x.t)+' '+x.t.replace(PAYW,' ');
   if(CAT.move[3].test(s))return'move';
   if(CAT.inv[3].test(x.t))return'inv';
@@ -1208,7 +1214,7 @@ function mRecurring(){
   const out=[];
   for(const L of Object.values(g)){
     const mons=new Set(L.map(x=>x.d.slice(0,7)));if(mons.size<2||L.length!==mons.size)continue;
-    if(['food','eat','shop','mob','cash'].includes(txCat(L[0])))continue;
+    if(['food','eat','shop','mob','cash','card'].includes(txCat(L[0])))continue;
     const am=L.map(x=>-x.a).sort((a,b)=>a-b),med=am[am.length>>1];
     if(!am.every(a=>Math.abs(a-med)<=Math.max(50,med*.05)))continue;
     out.push({n:merch(L[0].t),a:med,last:L.reduce((m,x)=>x.d>m?x.d:m,''),c:txCat(L[0])});
@@ -1220,7 +1226,7 @@ const accOf=x=>B.acc.find(a=>a.k===x.k);
 // ---------- Geld-Ansichten: Übersicht · Ausgaben · Depot ----------
 // Graphen sind eigene SVGs. Farben = validierte Referenzpalette (dunkel, geprüft auf #131726).
 const PAL=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'],GRY='#69708c';
-const CATCOL={food:0,eat:1,shop:2,subs:3,game:4,mob:5,fun:6};// feste Farbe je Kategorie (nicht nach Rang)
+const CATCOL={food:0,eat:1,shop:2,subs:3,game:4,mob:5,fun:6,card:7};// feste Farbe je Kategorie (nicht nach Rang)
 const catCol=c=>CATCOL[c]!=null?PAL[CATCOL[c]]:GRY;
 let mView='ov',balRange=365,fcM=null,fcY=20;
 const pct=(v,d=0)=>(v>0?'+':'')+v.toLocaleString('de-AT',{maximumFractionDigits:d,minimumFractionDigits:d})+' %';
@@ -1309,7 +1315,7 @@ function weekdayAvg(days){const start=addDays(today(),-days),sum=[0,0,0,0,0,0,0]
 function cumMonth(k){const [y,m]=k.split('-').map(Number),dim=new Date(y,m,0).getDate(),last=k===today().slice(0,7)?+today().slice(8):dim,by={};
   for(const x of TX())if(x.d.slice(0,7)===k&&isSpend(x))by[+x.d.slice(8)]=(by[+x.d.slice(8)]||0)-x.a;
   let s=0;const pts=[];for(let d=1;d<=last;d++){s+=by[d]||0;pts.push([d,s])}return pts}
-function topMerch(k,n){const g={};for(const x of TX())if(x.d.slice(0,7)===k&&isSpend(x)){const m=merch(x.t);(g[m]=g[m]||{n:m,v:0,c:0,cat:txCat(x)}).v-=x.a;g[m].c++}return Object.values(g).sort((a,b)=>b.v-a.v).slice(0,n)}
+function topMerch(k,n){const g={};for(const x of TX())if(x.d.slice(0,7)===k&&isSpend(x)){const m=txName(x);(g[m]=g[m]||{n:m,v:0,c:0,cat:txCat(x)}).v-=x.a;g[m].c++}return Object.values(g).sort((a,b)=>b.v-a.v).slice(0,n)}
 const pfData=()=>B.pf&&B.pf.snap&&B.pf.snap.pos?B.pf:null;
 const planSum=()=>{const p=pfData();return p?p.snap.pos.reduce((s,x)=>s+(x.plan||0),0):0};
 function nextPlan(){let d=fromYmd(today().slice(0,8)+'02');if(ymd(d)<=today())d.setMonth(d.getMonth()+1);while(d.getDay()===0||d.getDay()===6)d.setDate(d.getDate()+1);return ymd(d)}
@@ -1388,7 +1394,7 @@ function viewSpend(){
   o+=`<div class="sec"><h2>${mCat?CAT[mCat][2]+' '+CAT[mCat][1]:'Umsätze'} · ${n}</h2></div>`;
   let lastD='';
   o+=L.map(x=>{const c=txCat(x),hd=x.d!==lastD?`<div class="dh">${rel(x.d)}</div>`:'';lastD=x.d;const ac=multi&&accOf(x);
-    return hd+`<button class="item tx" data-act="mTx" data-id="${x.id}"><span class="ce">${CAT[c][2]}</span><div class="grow"><div class="t">${esc(merch(x.t))}</div><div class="s">${CAT[c][1]}${ac?' · '+esc(ac.bank):''}</div></div><b class="amt${x.a>0?' pos':''}">${eur(x.a,1)}</b></button>`}).join('');
+    return hd+`<button class="item tx" data-act="mTx" data-id="${x.id}"><span class="ce">${CAT[c][2]}</span><div class="grow"><div class="t">${esc(txName(x))}</div><div class="s">${CAT[c][1]}${ac?' · '+esc(ac.bank):''}</div></div><b class="amt${x.a>0?' pos':''}">${eur(x.a,1)}</b></button>`}).join('');
   if(n>L.length)o+=`<button class="btn reroll" style="width:100%" data-act="mMore">Alle ${n} zeigen</button>`;
   return o+`<p class="foot">Tipp auf einen Umsatz, um die Kategorie zu ändern. Ich merke mir das für diesen Händler.</p>`;
 }
@@ -1432,10 +1438,10 @@ document.addEventListener('input',e=>{if(e.target.id!=='fcM'&&e.target.id!=='fcY
 function mTxSheet(id){
   const x=TX().find(z=>z.id===id);if(!x)return;let sel=txCat(x);const ac=accOf(x);
   const opts=CATS.filter(c=>!!c[4]===x.a>0||c[5]);
-  openSheet(esc(merch(x.t)),`<p style="margin:0 0 4px;font-size:22px;font-weight:700">${eur(x.a,1)}</p><p style="color:var(--mu);font-size:13px;margin:0 0 14px;overflow-wrap:anywhere">${rel(x.d)}${ac?' · '+esc(ac.bank):''} · ${esc(x.t)}</p>
+  openSheet(esc(txName(x)),`<p style="margin:0 0 4px;font-size:22px;font-weight:700">${eur(x.a,1)}</p><p style="color:var(--mu);font-size:13px;margin:0 0 14px;overflow-wrap:anywhere">${rel(x.d)}${ac?' · '+esc(ac.bank):''} · ${esc(x.t)}</p>
     <label>Kategorie</label><div class="chips" id="mcs">${opts.map(c=>`<button class="chip sm${c[0]===sel?' on':''}" data-v="${c[0]}">${c[2]} ${c[1]}</button>`).join('')}</div>
-    <label class="chk"><input type="checkbox" id="mall" checked> Immer so für „${esc(merch(x.t))}“</label>`,
-    ()=>{const all=$('#mall').checked;
+    ${generic(x.t)?'':`<label class="chk"><input type="checkbox" id="mall" checked> Immer so für „${esc(merch(x.t))}“</label>`}`,
+    ()=>{const all=!!($('#mall')&&$('#mall').checked);
       if(all){const k=mKey(x.t);M.rules[k]=sel;for(const z of TX())if(mKey(z.t)===k)delete M.ov[z.id]}else M.ov[x.id]=sel;
       mSave();toast(all?'Gemerkt für '+merch(x.t):'Kategorie geändert')},
     ()=>{M.del.push(x.id);delete M.ov[x.id];mSave();toast('Umsatz ausgeblendet')},'Speichern','Ausblenden');
