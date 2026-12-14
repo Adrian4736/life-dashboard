@@ -228,6 +228,14 @@ a.chip{text-decoration:none;color:inherit;display:inline-block}
 .dh{color:var(--mu);font-size:12px;margin:14px 6px 6px;text-transform:uppercase;letter-spacing:.06em}
 .acc small{color:var(--mu);font-size:12px}.accTot{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;margin:0 0 8px}.accRow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}.accRow .t{font-weight:600}.accRow .s{color:var(--mu);font-size:12px}.syn{color:var(--mu);font-size:12px;margin:8px 0 0}
 .mwarn{border:1px solid rgba(255,180,0,.4);font-size:13px;display:grid;gap:6px}
+.wx{padding:16px;background:linear-gradient(150deg,rgba(51,140,237,.28),rgba(124,92,255,.14) 55%,var(--s1));overflow:hidden}
+.wx-now{display:flex;justify-content:space-between;align-items:center}.wx-place{color:var(--mu);font-size:12px;font-weight:600}.wx-temp{font-size:52px;font-weight:800;line-height:1.05}.wx-desc{font-size:13px;color:var(--mu)}.wx-big{font-size:68px;line-height:1;filter:drop-shadow(0 8px 18px rgba(0,0,0,.35))}
+.wx-meta{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--mu);margin-top:10px}.wx-tip{margin:10px 0;font-size:13px;background:rgba(255,255,255,.07);border-radius:12px;padding:9px 12px}
+.wx-hours{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px;border-bottom:1px solid rgba(255,255,255,.08)}.wx-hours::-webkit-scrollbar{display:none}.wx-hours div{display:grid;justify-items:center;gap:3px;min-width:44px}.wx-hours small,.wx-days small{color:var(--mu);font-size:11px}.wx-hours span{font-size:20px}.wx-hours b{font-size:13px}.wx-hours i{font-style:normal;font-size:10px;color:var(--ac2);min-height:13px}
+.wx-days{display:grid;grid-template-columns:repeat(5,1fr);padding-top:8px}.wx-days div{display:grid;justify-items:center;gap:2px}.wx-days span{font-size:20px}.wx-days b{font-size:13px}.wx-days em{font-style:normal;font-size:11px;color:var(--mu)}
+.wx-setup h3{margin:0 0 4px}.wx-setup p{color:var(--mu);font-size:13px;margin:0 0 10px}.wx-setup .field{flex:1;margin:0}.wx-old{font-size:11px;color:var(--warn);margin:8px 0 0}
+.cd-row{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin-bottom:10px}.cd-row::-webkit-scrollbar{display:none}.cd{flex:none;width:108px;text-align:left;background:var(--s1);border:1px solid rgba(255,255,255,.05);border-radius:16px;padding:10px 12px}.cd b{display:block;font-size:22px;font-weight:800}.cd small{display:block;color:var(--mu);font-size:11px}.cd span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:12px;margin-top:4px;min-height:32px}.cd.soon{background:linear-gradient(150deg,rgba(251,113,133,.25),var(--s1))}
+.tiles.glance{margin-bottom:6px}.tiles.glance button{text-align:left}
 .wealth{position:relative;overflow:hidden;padding:18px 16px 10px}
 .wealth::after{content:'';position:absolute;right:-70px;top:-70px;width:220px;height:220px;background:radial-gradient(circle,rgba(34,211,238,.22),transparent 70%);pointer-events:none}
 .wealth>small{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.1em}
@@ -722,10 +730,77 @@ function ideaCard(){
   const sw=swapIdea;swapIdea=false;
   return `<div class="sec"><h2>Statt TikTok</h2>${wk?`<span class="badge">🔥 ${wk}× diese Woche</span>`:''}</div><div class="card idea${sw?' swap':''}"><h3>${esc(i.text)}</h3><p>${esc(i.sub)}</p><div class="row wrap"><button class="btn ghost" data-act="nextIdea">Andere</button><button class="btn ghost" data-act="spin" data-id="solo">🎡 Rad</button>${main}</div></div>`;
 }
+// ---------- Heute: Wetter (Open-Meteo, ohne Schlüssel) + Auf einen Blick ----------
+// Ort bleibt nur auf diesem Gerät (nicht in der Cloud); Koordinaten auf ~1 km gerundet.
+const WXK='lifedash.wx';
+let WX=(()=>{try{return JSON.parse(localStorage.getItem(WXK))||{}}catch(_){return{}}})(),wxBusy=false,wxErr='';
+const wxSave=()=>{try{localStorage.setItem(WXK,JSON.stringify(WX))}catch(_){}};
+const wxIcon=(c,day=1)=>c===0?(day?'☀️':'🌙'):c<=2?(day?'🌤️':'☁️'):c===3?'☁️':c<=48?'🌫️':c<=57?'🌦️':c<=67?'🌧️':c<=77?'❄️':c<=82?'🌧️':c<=86?'🌨️':'⛈️';
+const wxText=c=>c===0?'Klar':c<=2?'Leicht bewölkt':c===3?'Bewölkt':c<=48?'Nebel':c<=57?'Nieselregen':c<=67?'Regen':c<=77?'Schnee':c<=82?'Regenschauer':c<=86?'Schneeschauer':'Gewitter';
+async function wxLoad(force){
+  if(wxBusy||WX.lat==null||(!force&&WX.data&&Date.now()-WX.ts<15*60000))return;
+  wxBusy=true;
+  try{
+    const r=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${WX.lat}&longitude=${WX.lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=5`);
+    if(!r.ok)throw 0;
+    WX.data=await r.json();WX.ts=Date.now();wxErr='';wxSave();
+  }catch(e){wxErr='Wetter gerade nicht erreichbar.'}
+  wxBusy=false;wxPaint();
+}
+const wxPaint=()=>{const el=$('#wx');if(el)el.innerHTML=wxInner()};
+function wxSet(lat,lon,name){WX={lat:+(+lat).toFixed(2),lon:+(+lon).toFixed(2),name};wxSave();wxPaint();wxLoad(true)}
+function wxGeo(){
+  if(!navigator.geolocation){toast('Standort wird hier nicht unterstützt');return}
+  navigator.geolocation.getCurrentPosition(p=>wxSet(p.coords.latitude,p.coords.longitude,'Dein Standort'),()=>toast('Standort nicht erlaubt – gib deinen Ort ein'),{timeout:10000,maximumAge:600000});
+}
+async function wxCity(){
+  const q=(($('#wxIn')||{}).value||'').trim();if(!q)return;
+  try{
+    const j=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?count=1&language=de&name='+encodeURIComponent(q))).json();
+    const h=(j.results||[])[0];if(!h){toast('Ort nicht gefunden');return}
+    wxSet(h.latitude,h.longitude,h.name);
+  }catch(e){toast('Ortssuche gerade nicht erreichbar')}
+}
+function wxTip(c,hrs,dy){
+  const rain=Math.max(0,...hrs.map(h=>h.p)),min=Math.min(...hrs.map(h=>h.t));
+  if(hrs.some(h=>h.c>=71&&h.c<=77||h.c===85||h.c===86))return'❄️ Schnee möglich – feste Schuhe anziehen.';
+  if(rain>=50)return`☂️ Nimm einen Regenschirm mit (${rain} % Regenrisiko).`;
+  if(min<=3)return'🧣 Sehr kalt – Haube und dicke Jacke.';
+  if(c.apparent_temperature<=12)return'🧥 Frisch draußen – nimm eine Jacke.';
+  if(dy>=27)return'🥤 Heiß heute – genug trinken.';
+  return'🚶 Gutes Wetter, um kurz rauszugehen.';
+}
+function wxInner(){
+  const d=WX.data;
+  if(WX.lat==null)return `<div class="wx-setup"><h3>🌤️ Wetter</h3><p>Wo bist du? Der Ort bleibt nur auf diesem Gerät.</p><button class="btn primary" data-act="wxGeo">📍 Standort verwenden</button><div class="row" style="margin-top:10px"><input class="field" id="wxIn" placeholder="oder Ort, z. B. Wien" enterkeyhint="search"><button class="btn" data-act="wxCity">OK</button></div></div>`;
+  if(!d)return `<div class="wx-setup"><p>${wxErr||'Wetter wird geladen …'}</p>${wxErr?'<button class="btn" data-act="wxReload">Nochmal</button> <button class="btn ghost" data-act="wxReset">Ort ändern</button>':''}</div>`;
+  const c=d.current,H=d.hourly,D=d.daily,nowIso=c.time.slice(0,13);
+  let i=H.time.findIndex(t=>t.slice(0,13)===nowIso);if(i<0)i=0;
+  const hrs=H.time.slice(i,i+13).map((t,j)=>({h:t.slice(11,13),t:Math.round(H.temperature_2m[i+j]),c:H.weather_code[i+j],p:H.precipitation_probability[i+j]||0,day:H.is_day[i+j]}));
+  return `<div class="wx-now"><div><button class="wx-place" data-act="wxReset" aria-label="Ort ändern">📍 ${esc(WX.name)}</button><div class="wx-temp">${Math.round(c.temperature_2m)}°</div><div class="wx-desc">${wxText(c.weather_code)} · gefühlt ${Math.round(c.apparent_temperature)}°</div></div><div class="wx-big">${wxIcon(c.weather_code,c.is_day)}</div></div>
+  <div class="wx-meta"><span>↑ ${Math.round(D.temperature_2m_max[0])}° ↓ ${Math.round(D.temperature_2m_min[0])}°</span><span>💨 ${Math.round(c.wind_speed_10m)} km/h</span><span>🌅 ${D.sunrise[0].slice(11,16)}</span><span>🌇 ${D.sunset[0].slice(11,16)}</span></div>
+  <p class="wx-tip">${wxTip(c,hrs,D.temperature_2m_max[0])}</p>
+  <div class="wx-hours">${hrs.map((h,j)=>`<div><small>${j?h.h+' h':'Jetzt'}</small><span>${wxIcon(h.c,h.day)}</span><b>${h.t}°</b><i>${h.p>=20?h.p+'%':''}</i></div>`).join('')}</div>
+  <div class="wx-days">${D.time.map((t,j)=>`<div><small>${j?DAYS[fromYmd(t).getDay()]:'Heute'}</small><span>${wxIcon(D.weather_code[j])}</span><b>${Math.round(D.temperature_2m_max[j])}°</b><em>${Math.round(D.temperature_2m_min[j])}°</em></div>`).join('')}</div>
+  ${wxErr?`<p class="wx-old">${wxErr} Stand ${agoT(WX.ts)}.</p>`:''}`;
+}
+function weatherCard(){if(WX.lat!=null)setTimeout(wxLoad,0);return `<div class="card wx" id="wx">${wxInner()}</div>`}
+function glance(){
+  const t=today(),days=d=>Math.round((fromYmd(d)-fromYmd(t))/864e5);
+  const next=S.events.filter(e=>e.date>=t).sort(evSort).slice(0,6);
+  let o='';
+  if(next.length)o+=`<div class="sec"><h2>Countdown</h2><button data-act="tab" data-id="cal">Alle</button></div><div class="cd-row">${next.map(e=>{const n=days(e.date);return `<button class="cd${n<=2?' soon':''}" data-act="editEvent" data-id="${e.id}"><b>${n===0?'Heute':n===1?'Morgen':n}</b><small>${n>1?'Tage':'&nbsp;'}</small><span>${esc(e.title)}</span></button>`}).join('')}</div>`;
+  const open=openTasks().length,hab=S.habits.length,done=S.habits.filter(h=>h.log[t]).length;
+  const tiles=[`<button class="tile" data-act="tab" data-id="tasks"><small>Aufgaben offen</small><b>${open}</b></button>`];
+  if(hab)tiles.push(`<div class="tile"><small>Gewohnheiten</small><b>${done}/${hab}</b></div>`);
+  if(B.tx.length)tiles.push(`<button class="tile" data-act="tab" data-id="money"><small>Ausgaben ${MON[new Date().getMonth()]}</small><b>${eur0(mSum(t.slice(0,7)).out)}</b></button>`);
+  return o+`<div class="tiles glance">${tiles.join('')}</div>`;
+}
 function viewHome(){
   const t=today(),d=new Date(),h=d.getHours();
   const hello=(h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Hallo':'Guten Abend')+(S.name?', '+esc(S.name):'');
   let o=`<div class="top"><div><small>${DAYS_L[d.getDay()]}, ${d.getDate()}. ${MON_L[d.getMonth()]}</small><h1>${hello}</h1></div><button class="icon-btn" data-act="settings" aria-label="Einstellungen">${svg('set')}</button></div>`;
+  o+=weatherCard()+glance();
   if(FIREBASE_CONFIG&&CLOUD.auth&&!CLOUD.user)o+=`<div class="card dq"><h3>Alle Geräte synchronisieren</h3><p>Melde dich einmal mit Google an. Dann sind Handy und Laptop immer auf dem gleichen Stand. Deine Einträge auf diesem Gerät bleiben erhalten.</p><div class="row"><button class="btn primary" data-act="cloudIn">Mit Google anmelden</button></div></div>`;
   curDq=nextDq();
   if(curDq){const q=curDq;o+=`<div class="card hero"><h3>${esc(q.q)}</h3><p>${esc(q.hint||'Hilft mir, dein Dashboard auf dich zuzuschneiden.')}</p>`+
@@ -743,6 +818,8 @@ function viewHome(){
   o+=`<div class="sec"><h2>Gewohnheiten</h2></div><div class="habits">`+S.habits.map(hb=>{const on=!!hb.log[t],st=streak(hb);return`<button class="habit ${on?'on':''}${fr(hb.id)}" data-act="toggleHabit" data-id="${hb.id}"><b>${esc(hb.title)}</b><span>${on?'✓ erledigt':'offen'}${st?' · 🔥'+st:''}</span></button>`}).join('')+`<button class="habit add" data-act="prefill" data-v="Gewohnheit: " aria-label="Gewohnheit hinzufügen">${svg('plus')}</button></div>`;
   return o;
 }
+document.addEventListener('keydown',e=>{if(e.target.id==='wxIn'&&e.key==='Enter')wxCity()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&tab==='home')wxLoad()});
 function viewActs(){
   const solo=actSeg==='solo',L=solo?soloNow():actsNow().filter(a=>a.plan);
   let o=`<div class="top"><div><small>Statt Handy</small><h1>Aktivitäten</h1></div><button class="icon-btn" data-act="addAct" aria-label="Neue Aktivität">${svg('plus')}</button></div>`;
@@ -1689,6 +1766,10 @@ const ACT={
   mMon:id=>{const ms=mMonths();if(ms[+id]){mMon=ms[+id];mCat='';mAll=false;render()}},
   mCat:id=>{mCat=mCat===id?'':id;mAll=false;render()},
   mMore:()=>{mAll=true;render()},
+  wxGeo:()=>wxGeo(),
+  wxCity:()=>wxCity(),
+  wxReload:()=>wxLoad(true),
+  wxReset:()=>{WX={};wxErr='';wxSave();wxPaint()},
   mView:id=>{mView=id;mCat='';mAll=false;render();window.scrollTo(0,0)},
   mRange:id=>{balRange=+id;render()},
   mTx:id=>mTxSheet(id),
