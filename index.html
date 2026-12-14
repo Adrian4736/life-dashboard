@@ -344,7 +344,7 @@ async function cloudInit(){
     firebase.initializeApp(FIREBASE_CONFIG);CLOUD.auth=firebase.auth();CLOUD.db=firebase.firestore();
     CLOUD.auth.onAuthStateChanged(u=>{
       CLOUD.user=u;
-      if(u){cloudListen();setTimeout(()=>audioSyncPending(),4000);setTimeout(()=>moneySync(),2500)}
+      if(u){cloudListen();setTimeout(()=>audioSyncPending(),4000);setTimeout(()=>moneySync(),2500);setTimeout(()=>pushRefresh(),3500)}
       else{if(CLOUD.unsub)CLOUD.unsub();CLOUD.unsub=null}
       render();
     });
@@ -808,7 +808,7 @@ const PUSH_KEY='BAojwc-3bDG-FIuAPD59ihk9njbmsb0v3aimDR5sf4W_wwTsRwsdb1E5pkITW45D
 const WTK='lifedash.water';
 const waterOn=()=>{try{return localStorage.getItem(WTK)==='1'&&Notification.permission==='granted'}catch(_){return false}};
 const waterCard=()=>waterOn()
-  ?`<div class="card water"><div class="grow"><b>💧 Trink-Erinnerung an</b><small>ungefähr alle 2 Stunden, 9–21 Uhr</small></div><button class="btn ghost" data-act="waterTest">Test</button><button class="btn ghost" data-act="waterOff">Aus</button></div>`
+  ?`<div class="card water"><div class="grow"><b>💧 Trink-Erinnerung an</b><small>alle 2 Stunden, 9–21 Uhr · Termine am Vortag um 17 Uhr</small></div><button class="btn ghost" data-act="waterTest">Test</button><button class="btn ghost" data-act="waterOff">Aus</button></div>`
   :`<div class="card water"><div class="grow"><b>💧 Ans Trinken erinnern</b><small>Benachrichtigung auf dieses Gerät</small></div><button class="btn primary" data-act="waterOn">Einschalten</button></div>`;
 const keyBytes=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const pushDoc=()=>CLOUD.db.collection('users').doc(CLOUD.user.uid).collection('money').doc('push');
@@ -820,9 +820,15 @@ async function waterEnable(){
   try{
     const reg=await navigator.serviceWorker.ready;
     const sub=await reg.pushManager.getSubscription()||await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(PUSH_KEY)});
-    await pushSubs(l=>[...l.filter(x=>x.endpoint!==sub.endpoint),{endpoint:sub.endpoint,added:today()}]);
+    await pushSubs(l=>[...l.filter(x=>x.endpoint!==sub.endpoint),{endpoint:sub.endpoint,keys:sub.toJSON().keys,added:today()}]);
     localStorage.setItem(WTK,'1');render();toast('Trink-Erinnerung ist an 💧');waterShow();
   }catch(e){toast('Hat nicht geklappt: '+e.message)}
+}
+// Bestehende Anmeldungen ohne Schlüssel beim App-Start ergänzen
+async function pushRefresh(){
+  if(!CLOUD.user||!waterOn())return;
+  try{const sub=await(await navigator.serviceWorker.ready).pushManager.getSubscription();if(!sub)return;
+    await pushSubs(l=>[...l.filter(x=>x.endpoint!==sub.endpoint),{endpoint:sub.endpoint,keys:sub.toJSON().keys,added:today()}])}catch(_){}
 }
 async function waterShow(){try{(await navigator.serviceWorker.ready).showNotification('💧 Trink-Erinnerung',{body:'So sieht deine Erinnerung aus.',icon:'icon-192.png',badge:'badge-96.png',tag:'water'})}catch(_){}}
 async function waterDisable(){
