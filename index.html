@@ -1463,7 +1463,7 @@ function moneySync(soon){
     mSyncAt=Date.now();
     try{
       const col=CLOUD.db.collection('users').doc(CLOUD.user.uid).collection('money');
-      const [s,bs,ns]=await Promise.all([col.doc('all').get(),col.doc('bank').get(),col.doc('names').get()]);
+      const [s,bs,ns]=await Promise.all([col.doc('all').get(),col.doc('bank').get(),col.doc('names').get().catch(()=>({exists:false}))]);
       let changed=false;
       if(bs.exists){const nb=Object.assign(bEmpty(),JSON.parse(bs.data().data));if((nb.sync||{}).ts!==(B.sync||{}).ts||nb.tx.length!==B.tx.length){B=nb;bStore();mTxC=null;changed=true}}
       if(ns.exists&&ns.data().data!==JSON.stringify(NM)){NM=JSON.parse(ns.data().data);try{localStorage.setItem(NK,ns.data().data)}catch(e){}changed=true}
